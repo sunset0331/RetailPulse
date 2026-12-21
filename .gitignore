@@ -1,0 +1,27 @@
+# Data never goes in the repo (H&M competition data: download it with the Kaggle API)
+data/
+*.csv
+*.parquet
+*.jpg
+
+# Spark and Delta leftovers
+spark-warehouse/
+metastore_db/
+derby.log
+_delta_log/
+*.crc
+
+# dbt
+warehouse/target/
+warehouse/logs/
+warehouse/dbt_packages/
+*.duckdb
+*.duckdb.wal
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+dist/
+.DS_Store

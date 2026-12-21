@@ -1,0 +1,8 @@
+# RetailPulse: pinned versions (Python 3.12, Java 17 or 21)
+pyspark==4.3.0
+delta-spark==4.5.0     # Delta Lake for Spark 4.1-4.3
+duckdb==2.0.1
+dbt-duckdb==1.12.0     # dbt-core 1.12 with the DuckDB adapter
+pandas==2.3.3          # PySpark 4.3 does not fully support pandas 3 yet
+pyarrow==26.0.1
+pytest==9.2.0
