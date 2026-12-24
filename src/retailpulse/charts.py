@@ -91,3 +91,35 @@ def weekly_sales(tables: Path, out: Path) -> Optional[Path]:
                    xytext=(6, -14), textcoords="offset points", color=INK_2, fontsize=8, va="top")
     fig.autofmt_xdate()
     return save(fig, out / "weekly_sales.png")
+
+
+@chart
+def product_hierarchy(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue by index group, then the ten largest sections (drill-down from the roll-up query)."""
+    import pandas as pd
+
+    r = pd.read_csv(tables / "olap_rollup_product_hierarchy.csv")
+    groups = r[r.level == "index group"].sort_values("revenue", ascending=False)
+    sections = r[r.level == "section"].nlargest(10, "revenue").iloc[::-1]
+    if groups.empty:
+        return None
+    colour = {g: SLOT[i] if i < len(SLOT) else "#9c9c9c" for i, g in enumerate(groups.index_group_name)}
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(2, 1, figsize=(8, 6.2), gridspec_kw={"height_ratios": [len(groups), len(sections)]})
+    g = groups.iloc[::-1]
+    a.barh(g.index_group_name, g.revenue, color=[colour[x] for x in g.index_group_name], height=0.6,
+           edgecolor="white", linewidth=2)
+    for y, (rev, share) in enumerate(zip(g.revenue, g.share_of_level)):
+        a.text(rev, y, f"  {share:.0%}", va="center", color=INK, fontsize=8)
+    a.set_title("Revenue by index group (share of all revenue)")
+    a.set_xlim(right=groups.revenue.max() * 1.12)
+    b.barh(sections.section_name, sections.revenue, color=[colour.get(x, "#9c9c9c") for x in sections.index_group_name],
+           height=0.6, edgecolor="white", linewidth=2)
+    for y, (rev, share) in enumerate(zip(sections.revenue, sections.share_of_level)):
+        b.text(rev, y, f"  {share:.0%}", va="center", color=INK, fontsize=8)
+    b.set_title("Ten largest sections, coloured by index group (share of all revenue)")
+    b.set_xlim(right=sections.revenue.max() * 1.15)
+    for ax in (a, b):
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("revenue (H&M's scaled prices)")
+    return save(fig, out / "product_hierarchy.png")
