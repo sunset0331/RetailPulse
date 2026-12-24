@@ -25,6 +25,7 @@ UP, DOWN = "#257de0", "#ec4647"                        # diverging poles
 INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
 CHARTS: Dict[str, Callable] = {}
+CONCEPTS_DIR = Path(__file__).resolve().parents[2] / "outputs" / "concepts"   # Spark and Delta experiment results
 
 
 def chart(fn: Callable) -> Callable:
@@ -226,3 +227,32 @@ def yoy_growth(tables: Path, out: Path) -> Optional[Path]:
     ax.set_title("Revenue growth by index group, Oct 2019 to Sep 2020 against Oct 2018 to Sep 2019")
     ax.grid(axis="y", visible=False)
     return save(fig, out / "yoy_growth.png")
+
+
+@chart
+def bought_together(tables: Path, out: Path) -> Optional[Path]:
+    """Product types most often in the same basket (MapReduce counts): support as length, lift as colour."""
+    import pandas as pd
+
+    path = CONCEPTS_DIR / "cooccurrence_top_pairs.csv"
+    if not path.exists():
+        return None
+    pairs = pd.read_csv(path).nlargest(12, "baskets").iloc[::-1]
+    labels = [f"{a} + {b}" for a, b in zip(pairs.type_a, pairs.type_b)]
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    ax.barh(labels, 100 * pairs.support, color=[UP if l >= 1 else DOWN for l in pairs.lift], height=0.6,
+            edgecolor="white", linewidth=2)
+    for y, (sup, lift) in enumerate(zip(pairs.support, pairs.lift)):
+        ax.text(100 * sup, y, f"  lift {lift:.2f}", va="center", color=INK, fontsize=8)
+    ax.set_xlim(right=100 * pairs.support.max() * 1.25)
+    ax.set_xlabel("% of baskets (one customer, one day) holding both")
+    ax.set_title("Product types most often bought together")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.text(0.01, 0.01, "Lift: how many times more often the pair shares a basket than chance would give. Blue: above 1 "
+             "(bought together);\nred: below 1 (together less often than chance, a hint that one is bought instead of the other).",
+             color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "bought_together.png", dpi=160)
+    plt.close(fig)
+    return out / "bought_together.png"
