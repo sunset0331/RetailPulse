@@ -11,6 +11,15 @@ customers
     "unknown", not a place (one code covers 8.8 % of customers; the next 0.019 %).
     Such codes become null, and postal_code_known records it.
 
+transactions
+  - Profiling found 5,518,813 rows that repeat another row exactly (same day, customer,
+    article, price and channel; one line 569 times). A repeat is another unit of the
+    same purchase, so identical rows collapse into one line with a quantity, and
+    revenue = unit price × quantity. Grouping uses the price as written, so float
+    rounding cannot split a line. The sum of quantities equals the bronze row count.
+  - t_dat becomes a date; prices are H&M's scaled values, kept as given.
+  - sales_channel_id is 1 or 2. H&M does not say which is online, so it stays a code.
+
 articles
   - article_id (10 characters) and product_code (7) stay strings: they have leading zeros.
   - Hierarchy and colour codes become integers. Code -1 means "Unknown" in the source
@@ -34,13 +43,14 @@ ARTICLE_NAMES = ("prod_name", "product_type_name", "product_group_name", "graphi
                  "department_name", "index_name", "index_group_name", "section_name", "garment_group_name")
 
 
-def placeholder_postcodes(customers, min_share: float = 0.005) -> List[str]:
-    """Postal codes shared by more than `min_share` of customers: placeholders, not places."""
+def placeholder_postcodes(customers, min_share: float = 0.005, min_customers: int = 1000) -> List[str]:
+    """Postal codes shared by more than `min_share` of customers, and by at least `min_customers`
+    (so a small sample does not flag every code): placeholders, not places."""
     from pyspark.sql import functions as F
 
     total = customers.count()
     rows = (customers.groupBy("postal_code").count()
-            .where(F.col("count") > min_share * total).collect())
+            .where((F.col("count") > min_share * total) & (F.col("count") >= min_customers)).collect())
     return sorted(r.postal_code for r in rows if r.postal_code is not None)
 
 
@@ -74,3 +84,22 @@ def articles(bronze):
     cols += [F.trim(F.col(c)).alias(c) for c in ARTICLE_NAMES]
     cols += [F.col("index_code"), F.col("detail_desc"), F.col("detail_desc").isNotNull().alias("has_description")]
     return bronze.select(*cols)
+
+
+def transactions(bronze):
+    """One row per purchase line, with the number of identical rows as its quantity."""
+    from pyspark.sql import functions as F
+
+    keys = ["t_dat", "customer_id", "article_id", "price", "sales_channel_id"]
+    lines = bronze.groupBy(*keys).agg(F.count(F.lit(1)).alias("quantity"))
+    unit_price = F.col("price").cast("double")
+    return lines.select(
+        F.to_date("t_dat").alias("purchase_date"),
+        "customer_id",
+        "article_id",
+        F.col("sales_channel_id").cast("int").alias("sales_channel_id"),
+        unit_price.alias("unit_price"),
+        F.col("quantity").cast("int").alias("quantity"),
+        (unit_price * F.col("quantity")).alias("revenue"),
+        F.substring("t_dat", 1, 7).alias("year_month"),
+    )

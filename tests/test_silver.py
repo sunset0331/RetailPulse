@@ -23,7 +23,8 @@ def test_customers_flags_statuses_ages_and_placeholder_postcodes(spark, tmp_path
 
 def test_placeholder_postcodes_are_found_by_their_share(spark):
     df = spark.createDataFrame([("p",)] * 30 + [(f"z{i}",) for i in range(970)], "postal_code STRING")
-    assert silver.placeholder_postcodes(df, min_share=0.005) == ["p"]  # 3 % of customers; the rest 0.1 %
+    assert silver.placeholder_postcodes(df, min_share=0.005, min_customers=10) == ["p"]  # 3 %; the rest 0.1 %
+    assert silver.placeholder_postcodes(df.limit(40)) == []  # too few customers to call any code a placeholder
 
 
 def test_articles_keep_ids_as_strings_and_codes_as_integers(spark, tmp_path):
@@ -43,3 +44,15 @@ def test_unknown_members_keep_code_minus_one(spark):
     schema = ", ".join(f"{c} STRING" for c in row)  # bronze is all strings
     out = silver.articles(spark.createDataFrame([tuple(row.values())], schema)).first()
     assert (out.product_type_no, out.product_type_name) == (-1, "Unknown")
+
+
+def test_identical_rows_become_one_line_with_a_quantity(spark, tmp_path):
+    raw = _bronze(spark, tmp_path, "transactions")
+    df = silver.transactions(raw)
+    rows = {(str(r.purchase_date), r.customer_id[0]): r for r in df.collect()}
+    assert len(rows) == 3  # four bronze rows, one repeated
+    repeated = rows[("2018-09-20", "a")]
+    assert (repeated.quantity, repeated.sales_channel_id) == (2, 2)
+    assert abs(repeated.revenue - 2 * 0.0508474576271186) < 1e-12
+    assert sum(r.quantity for r in rows.values()) == raw.count()  # reconciles with bronze
+    assert dict(df.dtypes)["purchase_date"] == "date" and dict(df.dtypes)["article_id"] == "string"
