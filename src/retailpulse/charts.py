@@ -204,3 +204,25 @@ def rfm_segments(tables: Path, out: Path) -> Optional[Path]:
     ax.legend()
     return save(fig, out / "rfm_segments.png")
 
+
+@chart
+def yoy_growth(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue growth by index group, Oct 2019 to Sep 2020 against the year before (blue up, red down)."""
+    import pandas as pd
+
+    y = pd.read_csv(tables / "business_yoy_index_group.csv").dropna(subset=["growth"]).sort_values("growth")
+    if y.empty:  # the data does not cover both twelve-month periods
+        return None
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.2))
+    ax.barh(y.index_group_name, 100 * y.growth, color=[UP if g >= 0 else DOWN for g in y.growth], height=0.6,
+            edgecolor="white", linewidth=2)
+    for k, g in enumerate(y.growth):
+        ax.text(100 * g, k, f" {g:+.1%} ", va="center", ha="left" if g >= 0 else "right", color=INK, fontsize=8)
+    ax.axvline(0, color=AXIS, linewidth=1)
+    lo, hi = 100 * y.growth.min(), 100 * y.growth.max()
+    ax.set_xlim(min(lo, 0) * 1.4 - 2, max(hi, 0) * 1.4 + 2)
+    ax.set_xlabel("% change in revenue")
+    ax.set_title("Revenue growth by index group, Oct 2019 to Sep 2020 against Oct 2018 to Sep 2019")
+    ax.grid(axis="y", visible=False)
+    return save(fig, out / "yoy_growth.png")
