@@ -1,0 +1,62 @@
+"""Every README chart draws from small tables shaped like the warehouse results (no Spark needed)."""
+
+import json
+
+import pandas as pd
+import pytest
+
+from retailpulse import charts
+
+
+@pytest.fixture
+def tables(tmp_path):
+    d = tmp_path / "olap"
+    d.mkdir()
+    weeks = pd.date_range("2020-03-04", periods=10, freq="7D")
+    pd.DataFrame({"retail_week_start": weeks, "days_in_data": 7, "full_week": True, "units": 100,
+                  "revenue": range(100, 110), "buyers": 50,
+                  "channel_2_share": [0.7, 0.75, 1.0, 1.0, 1.0, 0.8, 0.7, 0.72, 0.74, 0.71]}).to_csv(d / "business_weekly_sales.csv", index=False)
+    pd.DataFrame({"level": ["all", "index group", "index group", "section", "section"],
+                  "index_group_name": [None, "Ladieswear", "Divided", "Ladieswear", "Divided"],
+                  "section_name": [None, None, None, "Womens Everyday", "Divided Collection"],
+                  "department_no": None, "department_name": None, "units": 1,
+                  "revenue": [10, 7, 3, 7, 3], "share_of_level": [1, 0.7, 0.3, 0.7, 0.3]}).to_csv(d / "olap_rollup_product_hierarchy.csv", index=False)
+    pd.DataFrame({"channel": ["Channel 1", "Channel 2"] * 2, "age_band": ["16-24", "16-24", "25-34", "25-34"],
+                  "grouping_id": 0, "customers": 10, "units": 10, "revenue": 1,
+                  "revenue_per_customer": [0.2, 0.4, 0.3, 0.8]}).to_csv(d / "olap_cube_channel_age.csv", index=False)
+    pd.DataFrame({"cohort": ["2019-01", "2019-01", "2019-02"], "customers": 10, "months_since_first": [1, 2, 1],
+                  "active": [3, 2, 4], "retention": [0.3, 0.2, 0.4]}).to_csv(d / "business_cohort_retention.csv", index=False)
+    pd.DataFrame({"segment": ["Champions", "Hibernating"], "customers": [3, 3], "share_of_customers": [0.5, 0.5],
+                  "share_of_revenue": [0.9, 0.1], "median_recency_days": [20, 500],
+                  "median_purchase_days": [10, 1]}).to_csv(d / "business_rfm_segments.csv", index=False)
+    pd.DataFrame({"index_group_name": ["Sport", "Divided"], "revenue_oct18_sep19": [10, 10],
+                  "revenue_oct19_sep20": [11, 8], "growth": [0.1, -0.2]}).to_csv(d / "business_yoy_index_group.csv", index=False)
+    concepts = tmp_path / "concepts"
+    concepts.mkdir()
+    pd.DataFrame({"type_a": ["Bikini top", "Dress"], "type_b": ["Swimwear bottom", "Trousers"], "baskets": [5, 4],
+                  "support": [0.05, 0.04], "confidence_a_to_b": [0.8, 0.2], "lift": [12.1, 0.87]}).to_csv(
+        concepts / "cooccurrence_top_pairs.csv", index=False)
+    (concepts / "concepts.json").write_text(json.dumps({
+        "partition_pruning": {"files_read_without": 400, "files_read_with_partition_filter": 16,
+                              "seconds_without": 10.0, "seconds_with_partition_filter": 1.7},
+        "broadcast_join": {"seconds_shuffle_join": 38.4, "seconds_broadcast_join": 9.9},
+        "caching": {"seconds_two_queries_uncached": 50.1, "seconds_two_queries_cached": 0.7},
+        "skew_and_salting": {"without_salt": {"max_over_median": 1.19}, "with_salt": {"max_over_median": 1.04}},
+        "delta_optimize_zorder": {"files_before": 400, "files_after": 25}}))
+    charts.CONCEPTS_DIR = concepts
+    return d
+
+
+def test_every_chart_draws(tables, tmp_path):
+    written = charts.draw_all(tables, tmp_path / "charts")
+    assert set(written) == set(charts.CHARTS) and len(written) == 8
+    for name, path in written.items():
+        assert path is not None and path.stat().st_size > 10_000, name
+
+
+def test_charts_without_enough_data_are_skipped(tables, tmp_path):
+    pd.DataFrame(columns=["index_group_name", "revenue_oct18_sep19", "revenue_oct19_sep20", "growth"]).to_csv(
+        tables / "business_yoy_index_group.csv", index=False)
+    charts.CONCEPTS_DIR = tmp_path / "nowhere"
+    out = charts.draw_all(tables, tmp_path / "charts", ["yoy_growth", "bought_together", "spark_concepts"])
+    assert out == {"yoy_growth": None, "bought_together": None, "spark_concepts": None}
