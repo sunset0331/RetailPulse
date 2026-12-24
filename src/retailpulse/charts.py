@@ -62,3 +62,32 @@ def save(fig, path: Path) -> Path:
 def draw_all(tables: Path, out: Path, names: Optional[list] = None) -> Dict[str, Optional[Path]]:
     out.mkdir(parents=True, exist_ok=True)
     return {name: CHARTS[name](tables, out) for name in (names or CHARTS)}
+
+
+@chart
+def weekly_sales(tables: Path, out: Path) -> Optional[Path]:
+    """Weekly revenue and channel 2's share of it, as two panels (two measures, two axes)."""
+    import pandas as pd
+
+    w = pd.read_csv(tables / "business_weekly_sales.csv", parse_dates=["retail_week_start"])
+    w = w[w.full_week] if w.full_week.any() else w
+    if len(w) < 2:
+        return None
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(2, 1, figsize=(8, 5.2), sharex=True, gridspec_kw={"height_ratios": [3, 2]})
+    a.plot(w.retail_week_start, w.revenue, color=SLOT[0])
+    a.set_title("Weekly revenue (H&M's scaled prices), full retail weeks, Wednesday to Tuesday")
+    a.set_ylim(bottom=0)
+    peak = w.loc[w.revenue.idxmax()]
+    a.annotate(f"peak: week of {peak.retail_week_start:%d %b %Y}", (peak.retail_week_start, peak.revenue),
+               xytext=(8, -2), textcoords="offset points", color=INK_2, fontsize=8)
+    b.plot(w.retail_week_start, 100 * w.channel_2_share, color=SLOT[0])
+    b.set_title("Share of revenue through channel 2 (%)")
+    only_2 = w[w.channel_2_share >= 0.999]
+    if len(only_2) >= 2:  # weeks with channel 1 near zero (spring 2020)
+        start, end = only_2.retail_week_start.min(), only_2.retail_week_start.max() + pd.Timedelta(days=6)
+        b.axvspan(start, end, color="#efefef", zorder=0)
+        b.annotate(f"{start:%d %b} to {end:%d %b %Y}:\nover 99.9 % through channel 2", (end, 100),
+                   xytext=(6, -14), textcoords="offset points", color=INK_2, fontsize=8, va="top")
+    fig.autofmt_xdate()
+    return save(fig, out / "weekly_sales.png")
