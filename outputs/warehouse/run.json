@@ -1,8 +1,8 @@
 {
-  "commit": "5ddfeb73df55edc0d2a19594121dd55774f46c12",
+  "commit": "d6bf002f0f3343fa5f13fc262fb8eb23491e2b23",
   "java": 21,
   "ram_gb": 31,
   "cpus": 4,
-  "install_minutes": 5.9,
-  "total_minutes": 25.9
+  "install_minutes": 9.8,
+  "total_minutes": 33.5
 }
