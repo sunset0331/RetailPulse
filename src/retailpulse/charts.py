@@ -178,3 +178,29 @@ def cohort_retention(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "cohort_retention.png", dpi=160)
     plt.close(fig)
     return out / "cohort_retention.png"
+
+
+@chart
+def rfm_segments(tables: Path, out: Path) -> Optional[Path]:
+    """Each RFM segment's share of customers next to its share of revenue."""
+    import pandas as pd
+
+    s = pd.read_csv(tables / "business_rfm_segments.csv")
+    if s.empty:
+        return None
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    width = 0.38
+    for i, (col, label) in enumerate([("share_of_customers", "share of customers"), ("share_of_revenue", "share of revenue")]):
+        xs = [x + (i - 0.5) * width for x in range(len(s))]
+        ax.bar(xs, 100 * s[col], width=width, color=SLOT[i], label=label, edgecolor="white", linewidth=2)
+        if col == "share_of_revenue":  # label revenue shares; small ones are too short to read off the bar
+            for x, v in zip(xs, s[col]):
+                ax.text(x, 100 * v, f"{v:.0%}" if v >= 0.01 else f"{v:.1%}", ha="center", va="bottom", color=INK, fontsize=8)
+    ax.set_xticks(range(len(s)), s.segment)
+    ax.set_ylabel("%")
+    ax.set_title("RFM segments on the last day: share of customers and of revenue")
+    ax.grid(axis="x", visible=False)
+    ax.legend()
+    return save(fig, out / "rfm_segments.png")
+
