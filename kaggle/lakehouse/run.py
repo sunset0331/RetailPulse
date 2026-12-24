@@ -23,6 +23,10 @@ import sys
 import tarfile
 import time
 
+# Which steps to run. bronze, silver and warehouse rebuild everything from the CSVs (about
+# 25 minutes); concepts adds the Spark and Delta experiments (about 15 minutes more).
+STEPS = ("bronze", "silver", "warehouse")
+
 CODE = "/tmp/retailpulse"
 VENV = "/tmp/venv"
 PY = f"{VENV}/bin/python"
@@ -76,11 +80,15 @@ def main() -> None:
     raw = os.path.dirname(glob.glob("/kaggle/input/**/transactions_train.csv", recursive=True)[0])
     mem_gb = int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30)
     memory = f"{max(mem_gb - 6, 4)}g"
-    sh(f"{PY} scripts/run_bronze.py --raw {raw} --lake /tmp/lake --out {OUT} --memory {memory}")
-    sh(f"{PY} scripts/run_silver.py --lake /tmp/lake --out {OUT} --memory {memory}")
-    sh(f"{PY} scripts/run_warehouse.py --lake /tmp/lake --duckdb /tmp/retailpulse.duckdb --out {OUT} "
-       f"--memory {max(mem_gb - 8, 4)}GB")
-    sh(f"{PY} scripts/run_concepts.py --lake /tmp/lake --out {OUT}/concepts --memory {memory}")
+    commands = {
+        "bronze": f"{PY} scripts/run_bronze.py --raw {raw} --lake /tmp/lake --out {OUT} --memory {memory}",
+        "silver": f"{PY} scripts/run_silver.py --lake /tmp/lake --out {OUT} --memory {memory}",
+        "warehouse": f"{PY} scripts/run_warehouse.py --lake /tmp/lake --duckdb /tmp/retailpulse.duckdb --out {OUT} "
+                     f"--memory {max(mem_gb - 8, 4)}GB",
+        "concepts": f"{PY} scripts/run_concepts.py --lake /tmp/lake --out {OUT}/concepts --memory {memory}",
+    }
+    for step in STEPS:
+        sh(commands[step])
     sh(f"{PY} -m pip freeze > {OUT}/pip_freeze.txt")
     with open(f"{OUT}/run.json", "w") as f:
         json.dump({"commit": commit, "java": java_major(), "ram_gb": mem_gb, "cpus": os.cpu_count(),
