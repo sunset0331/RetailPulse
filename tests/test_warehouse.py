@@ -29,9 +29,11 @@ def test_star_schema_builds_and_passes_its_tests(spark, tmp_path):
     assert summary["dbt"]["failed"] == 0 and summary["dbt"]["passed"] >= 30
     assert summary["rows"]["fact_sales"] == 3 and summary["fact_totals"]["units"] == 4
     assert summary["rows"]["dim_customer"] == 4  # three customers and the unknown member
-    written = sorted(p.stem for p in (out / "olap").glob("*.csv"))
     analyses = sorted(p.stem for p in (ROOT / "warehouse/analyses").glob("*.sql"))
-    assert written == analyses and len(analyses) == 9  # every OLAP and business query ran
+    olap = sorted(p.stem for p in (out / "olap").glob("*.csv"))
+    tableau = sorted(p.stem for p in (out / "tableau").glob("*.csv"))
+    assert olap == [a for a in analyses if not a.startswith("tableau_")] and len(olap) == 9
+    assert tableau == ["tableau_rfm_by_age", "tableau_sales_monthly", "tableau_top_articles"]
 
 
 def test_snapshot_keeps_the_history_of_a_changed_customer(spark, tmp_path):
