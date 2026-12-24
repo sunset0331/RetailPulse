@@ -123,3 +123,29 @@ def product_hierarchy(tables: Path, out: Path) -> Optional[Path]:
         ax.grid(axis="y", visible=False)
         ax.set_xlabel("revenue (H&M's scaled prices)")
     return save(fig, out / "product_hierarchy.png")
+
+
+@chart
+def channel_by_age(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue per customer by age band, side by side for the two channels (from the cube query)."""
+    import pandas as pd
+
+    c = pd.read_csv(tables / "olap_cube_channel_age.csv")
+    c = c[(c.grouping_id == 0) & (c.age_band != "UNKNOWN")]
+    if c.empty:
+        return None
+    bands = sorted(c.age_band.unique(), key=lambda b: int(b.split("-")[0].rstrip("+")))
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    width = 0.38
+    for i, ch in enumerate(["Channel 1", "Channel 2"]):
+        vals = c[c.channel == ch].set_index("age_band").reindex(bands).revenue_per_customer
+        xs = [x + (i - 0.5) * width for x in range(len(bands))]
+        ax.bar(xs, vals, width=width, color=SLOT[i], label=ch, edgecolor="white", linewidth=2)
+    ax.set_xticks(range(len(bands)), bands)
+    ax.set_xlabel("age band")
+    ax.set_ylabel("revenue per customer")
+    ax.set_title("Revenue per customer by age band and channel, over two years")
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper right")
+    return save(fig, out / "channel_by_age.png")
