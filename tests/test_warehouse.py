@@ -32,3 +32,33 @@ def test_star_schema_builds_and_passes_its_tests(spark, tmp_path):
     olap = sorted(p.name for p in (out / "olap").glob("*.csv"))
     assert olap == ["olap_cube_channel_age.csv", "olap_grouping_sets_time.csv",
                     "olap_rollup_product_hierarchy.csv", "olap_slice_dice_pivot.csv"]
+
+
+def test_snapshot_keeps_the_history_of_a_changed_customer(spark, tmp_path):
+    import duckdb
+    from pyspark.sql import functions as F
+
+    raw, lake = write_raw(tmp_path / "raw"), tmp_path / "lake"
+    bronze.load(spark, str(raw), str(lake / "bronze"), "customers", "b1")
+    customers = silver.customers(spark.read.format("delta").load(str(lake / "bronze/customers")), [PLACEHOLDER])
+    path = str(lake / "silver/customers")
+    customers.write.format("delta").save(path)
+
+    env = {"RETAILPULSE_LAKE": str(lake), "RETAILPULSE_DUCKDB": str(tmp_path / "wh.duckdb")}
+    dbt = [str(Path(sys.executable).parent / "dbt"), "snapshot", "--project-dir", str(ROOT / "warehouse"),
+           "--profiles-dir", str(ROOT / "warehouse")]
+    run = lambda: subprocess.run(dbt, env={**__import__("os").environ, **env}, capture_output=True, text=True)  # noqa: E731
+    assert run().returncode == 0
+
+    # A customer leaves the club: a new Delta version of silver customers, then a second snapshot.
+    changed = customers.withColumn("club_member_status",
+                                   F.when(F.col("customer_id").startswith("a"), "LEFT CLUB").otherwise(F.col("club_member_status")))
+    changed.write.format("delta").mode("overwrite").save(path)
+    assert run().returncode == 0
+
+    con = duckdb.connect(str(tmp_path / "wh.duckdb"), read_only=True)
+    rows = con.execute("select customer_id, club_member_status, dbt_valid_to is null as current "
+                       "from customers_snapshot order by customer_id, dbt_valid_from").fetchall()
+    history = [(status, current) for cid, status, current in rows if cid.startswith("a")]
+    assert history == [("ACTIVE", False), ("LEFT CLUB", True)]  # old version closed, new one current
+    assert sum(1 for cid, _, _ in rows if not cid.startswith("a")) == 2  # unchanged customers keep one version

@@ -1,0 +1,15 @@
+version: 2
+
+snapshots:
+  - name: customers_snapshot
+    description: >
+      Type 2 history of customer attributes. Each run compares the tracked columns with
+      the current version; a change closes that version (dbt_valid_to) and adds a new
+      one, so past states are kept. H&M's file is a single snapshot, so every customer
+      has one version until the data changes; tests/test_warehouse.py shows a change
+      being recorded.
+    relation: source('silver', 'customers')
+    config:
+      unique_key: customer_id
+      strategy: check
+      check_cols: [club_member_status, fashion_news_frequency, fn_subscribed, is_active, age_band, postal_code]
