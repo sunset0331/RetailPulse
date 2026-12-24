@@ -1,0 +1,26 @@
+type_a,type_b,baskets,support,confidence_a_to_b,lift
+Sweater,Trousers,498353,0.05488,0.2947,1.16
+Bikini top,Swimwear bottom,463018,0.05099,0.7819,12.11
+Dress,Trousers,385100,0.04241,0.2197,0.87
+T-shirt,Trousers,366980,0.04042,0.2921,1.15
+Top,Trousers,339971,0.03744,0.3082,1.22
+Blouse,Trousers,312649,0.03443,0.3171,1.25
+Sweater,Top,272217,0.02998,0.161,1.33
+Bra,Underwear bottom,262678,0.02893,0.3259,4.69
+T-shirt,Top,260369,0.02867,0.2073,1.71
+Sweater,T-shirt,255601,0.02815,0.1512,1.09
+Dress,Top,251357,0.02768,0.1434,1.18
+Blouse,Dress,249641,0.02749,0.2532,1.31
+Dress,Sweater,239259,0.02635,0.1365,0.73
+Dress,T-shirt,238578,0.02627,0.1361,0.98
+T-shirt,Vest top,215404,0.02372,0.1715,1.87
+Trousers,Vest top,214844,0.02366,0.0934,1.02
+Blouse,Top,203041,0.02236,0.2059,1.7
+Blouse,Sweater,201812,0.02223,0.2047,1.1
+Dress,Vest top,198155,0.02182,0.1131,1.23
+Dress,Skirt,192538,0.0212,0.1099,1.58
+Top,Vest top,186333,0.02052,0.1689,1.84
+Shirt,Trousers,185015,0.02038,0.3288,1.3
+Shorts,T-shirt,171197,0.01885,0.2736,1.98
+Blouse,T-shirt,161235,0.01776,0.1635,1.18
+Dress,Shorts,160246,0.01765,0.0914,1.33

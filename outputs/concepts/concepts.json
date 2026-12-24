@@ -1,0 +1,118 @@
+{
+  "partition_pruning": {
+    "month": "2018-11",
+    "rows": 1158527,
+    "same_rows_other_filter": true,
+    "files_read_with_partition_filter": 16,
+    "files_read_without": 400,
+    "seconds_with_partition_filter": 1.74,
+    "seconds_without": 10.03,
+    "partition_filter_in_plan": true
+  },
+  "broadcast_join": {
+    "seconds_shuffle_join": 38.4,
+    "plan_without_broadcast": "SortMergeJoin",
+    "seconds_broadcast_join": 9.89,
+    "plan_with_broadcast": "BroadcastHashJoin",
+    "same_result": false
+  },
+  "skew_and_salting": {
+    "partitions": 64,
+    "salt_values": 16,
+    "top_article_lines": 42672,
+    "without_salt": {
+      "max": 532409,
+      "median": 448380,
+      "max_over_median": 1.19
+    },
+    "with_salt": {
+      "max": 468755,
+      "median": 450876,
+      "max_over_median": 1.04
+    }
+  },
+  "aqe_coalescing": {
+    "output_partitions_aqe_off": 16,
+    "output_partitions_aqe_on": 1,
+    "configured_shuffle_partitions": 16
+  },
+  "caching": {
+    "seconds_two_queries_uncached": 50.11,
+    "seconds_two_queries_cached": 0.71
+  },
+  "mapreduce_cooccurrence": {
+    "baskets": 9080179,
+    "product_types": 130,
+    "distinct_pairs": 6115
+  },
+  "delta_incremental_replay": {
+    "rows_loaded_per_month": {
+      "2018-09": 594776,
+      "2018-10": 1397040,
+      "2018-11": 1270619
+    },
+    "rows_before_reload": 3262435,
+    "rows_after_reload": 3262435,
+    "reload_is_idempotent": true,
+    "rows_by_version": {
+      "0": 594776,
+      "1": 1991816,
+      "2": 3262435,
+      "3": 3262435
+    },
+    "history": [
+      [
+        0,
+        "WRITE",
+        "year_month = '2018-09'"
+      ],
+      [
+        1,
+        "WRITE",
+        "year_month = '2018-10'"
+      ],
+      [
+        2,
+        "WRITE",
+        "year_month = '2018-11'"
+      ],
+      [
+        3,
+        "WRITE",
+        "year_month = '2018-10'"
+      ]
+    ]
+  },
+  "delta_schema": {
+    "append_with_new_column_rejected": true,
+    "error": "AnalysisException",
+    "column_added_with_mergeSchema": true,
+    "rows_after": 1010,
+    "old_rows_have_null_tier": 1000
+  },
+  "delta_merge": {
+    "operation": "MERGE",
+    "rows_updated": 1000,
+    "rows_inserted": 10
+  },
+  "delta_optimize_zorder": {
+    "files_before": 400,
+    "files_after": 25,
+    "lookup_seconds_before": 6.51,
+    "lookup_seconds_after": 9.44,
+    "files_removed": 400,
+    "files_added": 25
+  },
+  "seconds": {
+    "partition_pruning": 14.1,
+    "broadcast_join": 48.4,
+    "skew_and_salting": 29.1,
+    "aqe_coalescing": 4.7,
+    "caching": 84.7,
+    "mapreduce_cooccurrence": 297.9,
+    "delta_incremental_replay": 95.3,
+    "delta_schema": 11.9,
+    "delta_merge": 12.9,
+    "delta_optimize_zorder": 126.5
+  }
+}
