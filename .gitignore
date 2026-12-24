@@ -1,6 +1,8 @@
 # Data never goes in the repo (H&M competition data: download it with the Kaggle API)
 data/
 *.csv
+# Result tables are small and belong in the repo; H&M's data never does.
+!outputs/**/*.csv
 *.parquet
 *.jpg
 

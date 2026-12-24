@@ -1,0 +1,363 @@
+level,index_group_name,section_name,department_no,department_name,units,revenue,share_of_level
+all,,,,,31788324.0,884645.97,1.0
+index group,Ladieswear,,,,20415260.0,587272.17,0.6638
+index group,Divided,,,,7138254.0,189270.04,0.214
+index group,Menswear,,,,1771053.0,48715.64,0.0551
+index group,Sport,,,,1246408.0,35865.52,0.0405
+index group,Baby/Children,,,,1217349.0,23522.6,0.0266
+section,Ladieswear,Womens Everyday Collection,,,5860832.0,174782.22,0.1976
+section,Divided,Divided Collection,,,3768107.0,99342.97,0.1123
+section,Ladieswear,Womens Tailoring,,,2133999.0,76744.45,0.0868
+section,Ladieswear,"Womens Swimwear, beachwear",,,2455138.0,54649.36,0.0618
+section,Ladieswear,Womens Lingerie,,,2200139.0,45490.07,0.0514
+section,Divided,Ladies Denim,,,914778.0,38538.44,0.0436
+section,Ladieswear,Womens Casual,,,1228424.0,35360.51,0.04
+section,Sport,Ladies H&M Sport,,,1177490.0,33811.28,0.0382
+section,Ladieswear,Womens Trend,,,582633.0,32034.64,0.0362
+section,Ladieswear,Womens Jackets,,,357814.0,29832.13,0.0337
+section,Ladieswear,Womens Everyday Basics,,,1541864.0,25138.18,0.0284
+section,Ladieswear,Womens Shoes,,,608169.0,24446.38,0.0276
+section,Ladieswear,"Womens Nightwear, Socks & Tigh",,,1110181.0,20303.73,0.023
+section,Divided,Divided Basics,,,1290216.0,19090.98,0.0216
+section,Ladieswear,H&M+,,,558194.0,17812.88,0.0201
+section,Divided,Divided Projects,,,438221.0,14269.55,0.0161
+section,Menswear,Men Underwear,,,677513.0,12218.7,0.0138
+section,Divided,Divided Selected,,,325516.0,10684.48,0.0121
+section,Ladieswear,Womens Big accessories,,,483126.0,10527.3,0.0119
+section,Ladieswear,Womens Premium,,,127841.0,9849.06,0.0111
+section,Ladieswear,Mama,,,250281.0,9006.5,0.0102
+section,Menswear,Contemporary Smart,,,284644.0,8227.33,0.0093
+section,Ladieswear,Womens Small accessories,,,683436.0,7676.93,0.0087
+section,Menswear,Men Suits & Tailoring,,,157187.0,7027.53,0.0079
+section,Menswear,Denim Men,,,147236.0,6049.29,0.0068
+section,Divided,Divided Accessories,,,309753.0,5824.74,0.0066
+section,Menswear,Contemporary Casual,,,186703.0,5518.94,0.0062
+section,Ladieswear,Ladies Denim,,,135557.0,5133.29,0.0058
+section,Ladieswear,Special Collections,,,50510.0,4576.33,0.0052
+section,Baby/Children,Young Girl,,,199276.0,4154.55,0.0047
+section,Ladieswear,Collaborations,,,46105.0,3869.15,0.0044
+section,Baby/Children,Young Boy,,,143676.0,3557.03,0.004
+section,Menswear,Contemporary Street,,,155121.0,3502.02,0.004
+section,Menswear,Mens Outerwear,,,39788.0,3046.74,0.0034
+section,Baby/Children,Baby Essentials & Complements,,,140352.0,2432.88,0.0028
+section,Baby/Children,Kids Boy,,,120790.0,2193.7,0.0025
+section,Baby/Children,Kids Girl,,,128415.0,2115.7,0.0024
+section,Baby/Children,Girls Underwear & Basics,,,124595.0,1869.83,0.0021
+section,Baby/Children,Kids Outerwear,,,60766.0,1824.58,0.0021
+section,Sport,Men H&M Sport,,,52584.0,1724.68,0.0019
+section,Baby/Children,Boys Underwear & Basics,,,89922.0,1517.42,0.0017
+section,Menswear,Men Accessories,,,82903.0,1406.83,0.0016
+section,Baby/Children,Kids & Baby Shoes,,,46497.0,1135.58,0.0013
+section,Menswear,Men Shoes,,,24653.0,1035.59,0.0012
+section,Baby/Children,Baby Boy,,,56865.0,1022.37,0.0012
+section,Divided,Divided Asia keys,,,28562.0,845.79,0.001
+section,Baby/Children,Baby Girl,,,44507.0,752.97,0.0009
+section,Baby/Children,"Kids Accessories, Swimwear & D",,,51209.0,744.25,0.0008
+section,Divided,Divided Complements Other,,,61204.0,626.26,0.0007
+section,Sport,Kids Sports,,,16334.0,329.57,0.0004
+section,Menswear,Men Edition,,,3684.0,280.66,0.0003
+section,Menswear,Men Project,,,6947.0,235.31,0.0003
+section,Baby/Children,Kids Local Relevance,,,10479.0,201.74,0.0002
+section,Menswear,Men Other 2,,,3665.0,125.87,0.0001
+section,Divided,EQ Divided,,,1897.0,46.83,0.0001
+section,Menswear,Men Other,,,1009.0,40.82,0.0
+section,Ladieswear,Ladies Other,,,1017.0,39.06,0.0
+department,Ladieswear,"Womens Swimwear, beachwear",4242,Swimwear,2455138.0,54649.36,0.0618
+department,Ladieswear,Womens Everyday Collection,1722,Trouser,1161125.0,36277.54,0.041
+department,Ladieswear,Womens Jackets,1201,Outwear,357814.0,29832.13,0.0337
+department,Divided,Ladies Denim,1772,Denim Trousers,675942.0,29772.03,0.0337
+department,Ladieswear,Womens Everyday Collection,1322,Dress,768025.0,29486.15,0.0333
+department,Ladieswear,Womens Everyday Collection,1626,Knitwear,856179.0,29072.68,0.0329
+department,Divided,Divided Collection,1747,Trousers,816821.0,25784.44,0.0291
+department,Ladieswear,Womens Lingerie,1338,Expressive Lingerie,1196062.0,23612.82,0.0267
+department,Ladieswear,Womens Everyday Collection,1636,Jersey fancy,1156697.0,23473.95,0.0265
+department,Ladieswear,Womens Everyday Basics,1676,Jersey Basic,1442636.0,22539.41,0.0255
+department,Ladieswear,Womens Everyday Collection,1522,Blouse,908849.0,21819.04,0.0247
+department,Divided,Divided Collection,1344,Dresses,719186.0,19748.84,0.0223
+department,Divided,Divided Basics,1643,Basic 1,1140599.0,16709.72,0.0189
+department,Sport,Ladies H&M Sport,8316,Ladies Sport Bras,649516.0,15909.97,0.018
+department,Ladieswear,Womens Tailoring,1515,Blouse,538730.0,15386.86,0.0174
+department,Sport,Ladies H&M Sport,8310,Ladies Sport Bottoms,428220.0,14613.21,0.0165
+department,Ladieswear,Womens Tailoring,1717,Trouser,301189.0,13138.04,0.0149
+department,Divided,Divided Collection,1647,Tops Knitwear,549726.0,12766.28,0.0144
+department,Ladieswear,Womens Tailoring,1666,Jersey,430039.0,12611.96,0.0143
+department,Ladieswear,Womens Tailoring,1313,Dress,252995.0,11959.8,0.0135
+department,Ladieswear,Womens Lingerie,1334,Casual Lingerie,549705.0,11096.4,0.0125
+department,Ladieswear,Womens Trend,1941,Blouse & Dress,176952.0,10801.66,0.0122
+department,Ladieswear,Womens Trend,1641,Jersey,247356.0,10530.34,0.0119
+department,Divided,Divided Collection,1244,Outdoor/Blazers,196920.0,10375.84,0.0117
+department,Ladieswear,Womens Everyday Collection,1222,Suit jacket,202146.0,10337.62,0.0117
+department,Divided,Divided Collection,1640,Tops Fancy Jersey,621576.0,10206.35,0.0115
+department,Ladieswear,Womens Casual,1660,Jersey,465274.0,9692.86,0.011
+department,Ladieswear,Womens Tailoring,1212,Suit,176148.0,9647.95,0.0109
+department,Divided,Divided Collection,1543,Tops Woven,443520.0,9400.73,0.0106
+department,Ladieswear,Womens Everyday Collection,1422,Skirt,236979.0,8948.25,0.0101
+department,Ladieswear,Womens Tailoring,1616,Knitwear,314071.0,8783.72,0.0099
+department,Divided,Ladies Denim,1773,Denim Other Garments,238836.0,8766.41,0.0099
+department,Ladieswear,"Womens Nightwear, Socks & Tigh",3709,Nightwear,325511.0,8612.15,0.0097
+department,Ladieswear,Womens Everyday Collection,1723,Shorts,329635.0,7584.85,0.0086
+department,Divided,Divided Collection,1444,Skirts,253555.0,7002.3,0.0079
+department,Ladieswear,Womens Casual,1710,Trouser,172748.0,6538.89,0.0074
+department,Ladieswear,Womens Shoes,3529,Boots,121686.0,6485.06,0.0073
+department,Ladieswear,Womens Casual,1610,Knitwear,174690.0,6361.9,0.0072
+department,Ladieswear,H&M+,1919,Jersey,254463.0,6214.38,0.007
+department,Ladieswear,Womens Shoes,3040,Premium Quality,87307.0,6194.77,0.007
+department,Ladieswear,Womens Everyday Collection,3090,Campaigns,177838.0,5824.27,0.0066
+department,Ladieswear,Womens Casual,1510,Blouse,203481.0,5393.9,0.0061
+department,Ladieswear,H&M+,1909,Woven top,147812.0,5318.25,0.006
+department,Ladieswear,Womens Tailoring,1414,Skirt,119871.0,5131.9,0.0058
+department,Ladieswear,Womens Trend,1648,Knitwear,74925.0,5016.4,0.0057
+department,Menswear,Denim Men,5672,Denim trousers,107407.0,4816.96,0.0054
+department,Divided,Divided Projects,1343,Projects Dresses,118125.0,4718.19,0.0053
+department,Ladieswear,Womens Shoes,3527,Flats,190996.0,4499.0,0.0051
+department,Ladieswear,Womens Lingerie,1339,Clean Lingerie,221410.0,4458.76,0.005
+department,Ladieswear,Womens Trend,1948,Trousers & Skirt,70224.0,4388.6,0.005
+department,Ladieswear,Womens Shoes,3528,Heels,122206.0,4361.79,0.0049
+department,Ladieswear,"Womens Nightwear, Socks & Tigh",3708,Loungewear,183212.0,4325.39,0.0049
+department,Ladieswear,Womens Big accessories,3209,Bags,136322.0,4256.96,0.0048
+department,Ladieswear,Womens Lingerie,3710,Functional Lingerie,146339.0,4198.83,0.0047
+department,Divided,Divided Collection,1745,Shorts,166803.0,4058.19,0.0046
+department,Ladieswear,Womens Casual,1310,Dress,93730.0,4015.89,0.0045
+department,Ladieswear,Collaborations,3080,Take Care External,43525.0,3845.5,0.0043
+department,Menswear,Men Underwear,5832,Light Basic Jersey,259409.0,3762.47,0.0043
+department,Ladieswear,"Womens Nightwear, Socks & Tigh",3608,Tights basic,288809.0,3571.63,0.004
+department,Ladieswear,Mama,2032,Jersey,129371.0,3557.84,0.004
+department,Divided,Divided Selected,5961,Dresses DS,106629.0,3492.44,0.0039
+department,Divided,Divided Projects,1652,Divided+,101704.0,3438.06,0.0039
+department,Ladieswear,Womens Small accessories,4344,Jewellery,300436.0,3402.69,0.0038
+department,Ladieswear,Ladies Denim,1774,OL Extended Sizes,62415.0,3348.16,0.0038
+department,Menswear,Men Underwear,5833,Heavy Basic Jersey,126323.0,3311.26,0.0037
+department,Ladieswear,Mama,2031,Woven bottoms,69244.0,3301.2,0.0037
+department,Ladieswear,Womens Casual,1410,Shorts & Skirts,112025.0,3249.67,0.0037
+department,Ladieswear,Womens Premium,1612,Jersey/Knitwear Premium,31333.0,3236.96,0.0037
+department,Ladieswear,H&M+,1939,Woven bottoms,86754.0,3156.72,0.0036
+department,Ladieswear,"Womens Nightwear, Socks & Tigh",3611,Shopbasket Socks,230837.0,3004.5,0.0034
+department,Ladieswear,Womens Shoes,3828,Sneakers,85974.0,2905.76,0.0033
+department,Ladieswear,Womens Premium,1912,Woven Premium,17391.0,2670.32,0.003
+department,Ladieswear,Womens Everyday Basics,1646,Knitwear Basic,99228.0,2598.77,0.0029
+department,Ladieswear,Special Collections,2080,Studio Collection,28189.0,2529.6,0.0029
+department,Ladieswear,Womens Big accessories,3509,Belts,148999.0,2453.26,0.0028
+department,Ladieswear,Womens Premium,1926,Woven Occasion,44991.0,2412.7,0.0027
+department,Sport,Ladies H&M Sport,8397,Ladies Sport Woven,51924.0,2361.26,0.0027
+department,Divided,Divided Selected,5960,Outdoor/Blazers DS,32829.0,2217.21,0.0025
+department,Ladieswear,Womens Big accessories,3409,Scarves,107973.0,2118.04,0.0024
+department,Menswear,Contemporary Smart,5828,Jersey Fancy,94402.0,2112.25,0.0024
+department,Menswear,Contemporary Smart,5878,Knitwear,61187.0,2018.5,0.0023
+department,Menswear,Contemporary Smart,5686,Trouser,50246.0,1936.31,0.0022
+department,Menswear,Men Suits & Tailoring,5831,Knitwear,41220.0,1921.43,0.0022
+department,Divided,Divided Projects,1644,Projects Jersey & Knitwear,72438.0,1865.86,0.0021
+department,Divided,Divided Accessories,3929,Divided Shoes,48359.0,1789.31,0.002
+department,Ladieswear,Ladies Denim,1779,Everyday Waredrobe Denim,73142.0,1785.13,0.002
+department,Divided,Divided Basics,3937,UW,115801.0,1768.66,0.002
+department,Menswear,Contemporary Street,5882,Jersey Fancy,84585.0,1738.64,0.002
+department,Ladieswear,H&M+,1929,Outwear,25716.0,1654.34,0.0019
+department,Divided,Divided Accessories,3944,Bags,61938.0,1583.52,0.0018
+department,Ladieswear,Womens Everyday Collection,3030,Equatorial Assortment,52017.0,1567.86,0.0018
+department,Ladieswear,Mama,2033,Woven Tops,36416.0,1558.99,0.0018
+department,Ladieswear,Womens Premium,1686,Jersey Occasion,34126.0,1529.08,0.0017
+department,Divided,Divided Projects,1743,Projects Woven Bottoms,45257.0,1523.6,0.0017
+department,Baby/Children,Young Girl,8716,Young Girl Jersey Fancy,87123.0,1512.07,0.0017
+department,Divided,Divided Selected,5962,Jersey Fancy DS,67192.0,1463.85,0.0017
+department,Menswear,Contemporary Smart,5777,Shirt,53504.0,1448.78,0.0016
+department,Ladieswear,Special Collections,7020,Conscious Exclusive,14162.0,1439.02,0.0016
+department,Divided,Divided Accessories,3945,Knit & Woven,96747.0,1402.16,0.0016
+department,Ladieswear,Womens Small accessories,4343,Hair Accessories,189699.0,1382.41,0.0016
+department,Menswear,Men Suits & Tailoring,8617,Shirt S&T,50181.0,1356.46,0.0015
+department,Baby/Children,Young Boy,8956,Young Boy Denim,42167.0,1339.04,0.0015
+department,Menswear,Contemporary Casual,5767,Shirt,44315.0,1332.46,0.0015
+department,Ladieswear,H&M+,1949,Knitwear,36098.0,1316.49,0.0015
+department,Menswear,Mens Outerwear,5262,Jacket Smart,15037.0,1316.46,0.0015
+department,Ladieswear,Womens Small accessories,8888,Sunglasses,87579.0,1307.71,0.0015
+department,Divided,Divided Selected,1649,Trousers DS,40155.0,1300.59,0.0015
+department,Menswear,Men Underwear,7988,Underwear Jersey,48778.0,1279.9,0.0014
+department,Ladieswear,Womens Lingerie,1336,Shopbasket Lingerie,59036.0,1244.12,0.0014
+department,Menswear,Denim Men,5673,Denim shorts,39829.0,1232.34,0.0014
+department,Menswear,Men Suits & Tailoring,8615,Blazer S&T,16326.0,1213.33,0.0014
+department,Menswear,Contemporary Casual,5656,Trouser,30677.0,1199.92,0.0014
+department,Ladieswear,Womens Trend,1241,Outwear & Blazers,10397.0,1196.47,0.0014
+department,Ladieswear,Womens Big accessories,3519,Gloves/Hats,67820.0,1189.57,0.0013
+department,Divided,Divided Selected,5963,Tops Knitwear DS,37283.0,1174.88,0.0013
+department,Baby/Children,Young Girl,8917,Young Girl Denim,41222.0,1166.22,0.0013
+department,Baby/Children,Young Boy,8748,Young Boy Jersey Fancy,59696.0,1158.63,0.0013
+department,Divided,Divided Projects,1545,Projects Woven Tops,34321.0,1107.31,0.0013
+department,Menswear,Contemporary Casual,5848,Jersey Fancy,51060.0,1105.91,0.0013
+department,Sport,Ladies H&M Sport,8396,Ladies Sport Acc,47825.0,926.71,0.001
+department,Menswear,Men Underwear,5868,Basics,47610.0,908.64,0.001
+department,Divided,Divided Projects,4092,Read & React,31086.0,900.68,0.001
+department,Ladieswear,Womens Lingerie,3705,Mama Lingerie,27587.0,879.13,0.001
+department,Sport,Men H&M Sport,8558,Men Sport Tops,16099.0,869.45,0.001
+department,Menswear,Contemporary Casual,5658,Shorts,30049.0,855.2,0.001
+department,Baby/Children,Baby Essentials & Complements,6564,Newborn,43666.0,826.53,0.0009
+department,Baby/Children,Kids Boy,7648,Kids Boy Jersey Fancy,58186.0,825.03,0.0009
+department,Menswear,Men Suits & Tailoring,8616,Trouser S&T,18682.0,819.47,0.0009
+department,Menswear,Mens Outerwear,5252,Jacket Casual,11916.0,806.25,0.0009
+department,Ladieswear,Womens Small accessories,4345,Jewellery Extended,50809.0,798.58,0.0009
+department,Ladieswear,"Womens Nightwear, Socks & Tigh",3610,Socks,81812.0,790.06,0.0009
+department,Menswear,Men Underwear,9984,Swimwear,39984.0,773.6,0.0009
+department,Menswear,Contemporary Casual,5858,Knitwear,24426.0,770.83,0.0009
+department,Baby/Children,Kids Girl,7616,Kids Girl Jersey Fancy,60691.0,734.55,0.0008
+department,Ladieswear,Womens Small accessories,3419,Other items,47430.0,730.0,0.0008
+department,Menswear,Men Underwear,7188,Socks Bin,53472.0,712.53,0.0008
+department,Menswear,Contemporary Smart,5687,Shorts,24963.0,687.95,0.0008
+department,Baby/Children,Girls Underwear & Basics,7930,Young Girl Jersey Basic,46191.0,655.16,0.0007
+department,Menswear,Men Suits & Tailoring,5631,Trouser,11404.0,639.28,0.0007
+department,Menswear,Men Shoes,3629,Shoes,17748.0,630.25,0.0007
+department,Menswear,Men Suits & Tailoring,5731,Shirt,15197.0,626.58,0.0007
+department,Baby/Children,Young Girl,8713,Young Girl Dresses,28984.0,623.42,0.0007
+department,Divided,Divided Accessories,3948,Other Accessories,51375.0,620.2,0.0007
+department,Baby/Children,Baby Essentials & Complements,6557,Baby Exclusive,23988.0,615.96,0.0007
+department,Baby/Children,Boys Underwear & Basics,8768,Young Boy Jersey Basic,35174.0,606.93,0.0007
+department,Menswear,Mens Outerwear,5283,Jacket Street,10877.0,590.94,0.0007
+department,Menswear,Men Accessories,9985,Accessories,36129.0,580.72,0.0007
+department,Baby/Children,Kids Girl,7613,Kids Girl Dresses,26909.0,580.65,0.0007
+department,Baby/Children,Kids Boy,7956,Kids Boy Denim,22572.0,580.18,0.0007
+department,Baby/Children,Girls Underwear & Basics,7932,Young Girl UW/NW,30564.0,558.57,0.0006
+department,Menswear,Contemporary Street,5683,Trouser,14909.0,546.91,0.0006
+department,Baby/Children,Kids Outerwear,8852,Young Boy Outdoor,11398.0,542.96,0.0006
+department,Menswear,Men Underwear,5883,Jersey Basic,26721.0,515.62,0.0006
+department,Ladieswear,Special Collections,3000,Limited Edition,5905.0,504.15,0.0006
+department,Divided,Divided Selected,1547,Tops woven DS,20360.0,498.23,0.0006
+department,Sport,Men H&M Sport,8559,Men Sport Woven,20833.0,472.72,0.0005
+department,Divided,Divided Basics,1645,Divided Swimwear,22705.0,472.11,0.0005
+department,Baby/Children,Kids Outerwear,8812,Young Girl Outdoor,10123.0,464.56,0.0005
+department,Menswear,Men Suits & Tailoring,5131,Blazer,4167.0,450.46,0.0005
+department,Baby/Children,Young Boy,8757,Young Boy Shirt,15980.0,437.26,0.0005
+department,Baby/Children,Young Girl,8717,Young Girl Trouser,20961.0,430.95,0.0005
+department,Divided,Divided Accessories,3946,Small Accessories,51334.0,429.54,0.0005
+department,Ladieswear,Mama,2034,Knitwear,10206.0,424.15,0.0005
+department,Divided,Divided Projects,4090,Promotion/ Other /Offer,18419.0,416.22,0.0005
+department,Menswear,Men Underwear,9989,Loungewear,14314.0,415.22,0.0005
+department,Ladieswear,Womens Big accessories,1920,Small Bags,15870.0,413.55,0.0005
+department,Baby/Children,Baby Boy,6565,Baby Boy Woven,21409.0,409.83,0.0005
+department,Baby/Children,Baby Essentials & Complements,6515,Baby basics,27791.0,409.08,0.0005
+department,Menswear,Men Shoes,3630,Shoes / Boots inactive from s5,6905.0,405.34,0.0005
+department,Baby/Children,Young Girl,8718,Young Girl Knitwear,20033.0,396.86,0.0004
+department,Ladieswear,Womens Everyday Collection,7912,Asia Assortment,11342.0,390.01,0.0004
+department,Menswear,Contemporary Street,5783,Shirt,15374.0,378.41,0.0004
+department,Baby/Children,Kids Girl,7618,Kids Girl Knitwear,21054.0,371.71,0.0004
+department,Divided,Divided Selected,1447,Skirts DS,14417.0,366.25,0.0004
+department,Menswear,Men Accessories,9986,Small Accessories,28958.0,365.43,0.0004
+department,Baby/Children,Baby Boy,6545,Baby Boy Jersey Fancy,24107.0,352.32,0.0004
+department,Baby/Children,Kids Girl,7917,Kids Girl Denim,14609.0,341.34,0.0004
+department,Divided,Divided Asia keys,1744,AK Bottoms,12572.0,338.68,0.0004
+department,Divided,Divided Asia keys,5626,AK Dresses & Outdoor,9722.0,338.23,0.0004
+department,Menswear,Mens Outerwear,5231,Jacket,1958.0,333.09,0.0004
+department,Divided,Divided Complements Other,3936,EQ Divided Basics,49762.0,329.95,0.0004
+department,Baby/Children,Young Boy,8756,Young Boy Trouser,11085.0,329.18,0.0004
+department,Menswear,Men Accessories,7389,Belts,14109.0,326.85,0.0004
+department,Baby/Children,Kids Boy,7657,Kids Boy Shirt,14202.0,312.72,0.0004
+department,Baby/Children,Boys Underwear & Basics,7668,Kids Boy Jersey Basic,22531.0,311.25,0.0004
+department,Baby/Children,Boys Underwear & Basics,4225,Young Boy UW/NW,13726.0,297.02,0.0003
+department,Menswear,Men Underwear,7987,Underwear Woven,8955.0,291.76,0.0003
+department,Baby/Children,Kids Outerwear,7852,Kids Boy Outdoor,7547.0,289.68,0.0003
+department,Baby/Children,Kids & Baby Shoes,4311,Kids Girl Shoes,11299.0,274.72,0.0003
+department,Baby/Children,Baby Girl,6555,Baby Girl Woven,14466.0,271.74,0.0003
+department,Menswear,Contemporary Street,7952,Jersey License,8422.0,268.13,0.0003
+department,Baby/Children,Kids & Baby Shoes,4211,Kids Boy Shoes,10251.0,267.61,0.0003
+department,Baby/Children,Baby Girl,6525,Baby Girl Jersey Fancy,19328.0,261.95,0.0003
+department,Baby/Children,Girls Underwear & Basics,7920,Kids Girl Jersey Basic,21871.0,256.13,0.0003
+department,Baby/Children,Kids Outerwear,7812,Kids Girl Outdoor,7861.0,247.69,0.0003
+department,Menswear,Contemporary Street,5957,Jersey inactive from s1,12474.0,247.33,0.0003
+department,Sport,Men H&M Sport,8394,Men Sport Bottoms,8061.0,245.33,0.0003
+department,Baby/Children,Kids & Baby Shoes,6561,Baby Shoes,12352.0,240.43,0.0003
+department,Baby/Children,Baby Essentials & Complements,2950,Baby Toys/Acc,20012.0,235.94,0.0003
+department,Divided,Divided Complements Other,3932,Tops & Bottoms Other,9265.0,234.64,0.0003
+department,Divided,Divided Projects,4091,Price Items,13371.0,226.92,0.0003
+department,Baby/Children,Kids Boy,7656,Kids Boy Trouser,9803.0,200.52,0.0002
+department,Sport,Kids Sports,6280,Tops Girls,9295.0,198.28,0.0002
+department,Menswear,Men Project,5741,Projects,6324.0,190.09,0.0002
+department,Baby/Children,Kids Boy,7658,Kids Boy Knitwear,10467.0,188.75,0.0002
+department,Menswear,Men Underwear,5999,Socks Wall,50300.0,186.33,0.0002
+department,Menswear,Contemporary Street,5690,Shorts,13121.0,185.95,0.0002
+department,Baby/Children,Baby Essentials & Complements,6563,Baby Nightwear,8758.0,180.19,0.0002
+department,Baby/Children,Kids Local Relevance,7848,Boys Local Relevance,8711.0,172.04,0.0002
+department,Baby/Children,Boys Underwear & Basics,4215,Kids Boy UW/NW,8907.0,171.97,0.0002
+department,Baby/Children,"Kids Accessories, Swimwear & D",4320,Young Girl Swimwear,8426.0,171.69,0.0002
+department,Divided,Divided Selected,1642,Shorts DS,6651.0,171.04,0.0002
+department,Baby/Children,Kids & Baby Shoes,4321,Young Girl Shoes,5741.0,170.86,0.0002
+department,Ladieswear,Mama,2035,Nursing,5044.0,164.32,0.0002
+department,Baby/Children,"Kids Accessories, Swimwear & D",4314,Kids Dress-up/Football,6868.0,163.62,0.0002
+department,Baby/Children,Young Boy,8755,Young Boy Shorts,8367.0,162.73,0.0002
+department,Baby/Children,Kids & Baby Shoes,4221,Young Boy Shoes,5491.0,159.28,0.0002
+department,Baby/Children,"Kids Accessories, Swimwear & D",4313,Girls Small Acc/Bags,19946.0,155.84,0.0002
+department,Ladieswear,H&M+,5959,Divided+ inactive from s.1,7351.0,152.7,0.0002
+department,Baby/Children,Baby Essentials & Complements,6541,Baby Socks,14494.0,149.87,0.0002
+department,Baby/Children,Baby Boy,6512,Baby Boy Outdoor,4636.0,148.5,0.0002
+department,Baby/Children,Girls Underwear & Basics,7922,Kids Girl UW/NW,7933.0,148.08,0.0002
+department,Baby/Children,Girls Underwear & Basics,7921,Kids Girl S&T,9818.0,147.2,0.0002
+department,Baby/Children,Baby Girl,6526,Baby Girl Knitwear,8175.0,141.72,0.0002
+department,Divided,Divided Basics,1778,OL Extended Sizes,11111.0,140.5,0.0002
+department,Menswear,Men Edition,7510,Woven,1535.0,139.94,0.0002
+department,Sport,Men H&M Sport,8560,Men Sport Acc,7591.0,137.17,0.0002
+department,Menswear,Men Accessories,7388,Bags & Items,3707.0,133.84,0.0002
+department,Baby/Children,Young Boy,8758,Young Boy Knitwear,6381.0,130.2,0.0001
+department,Baby/Children,Baby Boy,6546,Baby Boy Knitwear,6713.0,111.73,0.0001
+department,Baby/Children,Kids Outerwear,4212,Kids Boy Big Acc,9776.0,105.77,0.0001
+department,Menswear,Contemporary Casual,5952,Outdoor inactive from s1,1351.0,104.78,0.0001
+department,Baby/Children,Girls Underwear & Basics,7931,Young Girl S&T,8218.0,104.69,0.0001
+department,Ladieswear,Special Collections,9020,Special Collection,2254.0,103.55,0.0001
+department,Menswear,Men Edition,7520,Knitwear,1697.0,102.49,0.0001
+department,Sport,Kids Sports,6281,Bottoms Girls,5626.0,101.47,0.0001
+department,Ladieswear,Womens Trend,3941,Accessories,2779.0,101.17,0.0001
+department,Ladieswear,Womens Big accessories,3439,EQ & Special Collections,6142.0,95.93,0.0001
+department,Menswear,Contemporary Street,5884,Knitwear,3398.0,93.6,0.0001
+department,Menswear,Contemporary Casual,5956,Woven inactive from s1,3063.0,90.55,0.0001
+department,Baby/Children,"Kids Accessories, Swimwear & D",4310,Kids Girl Swimwear,5193.0,90.5,0.0001
+department,Divided,Divided Asia keys,5627,AK Tops Knitwear,2555.0,86.63,0.0001
+department,Ladieswear,Womens Casual,1670,Jersey License,4330.0,84.61,0.0001
+department,Ladieswear,Womens Tailoring,1202,Jackets,956.0,84.21,0.0001
+department,Baby/Children,Kids Girl,7617,Kids Girl Trouser,4890.0,79.89,0.0001
+department,Baby/Children,Kids Boy,7655,Kids Boy Shorts,5273.0,78.85,0.0001
+department,Baby/Children,Baby Girl,6550,Baby Girl Outdoor,2538.0,77.56,0.0001
+department,Divided,Divided Projects,1352,Equatorial,3500.0,72.71,0.0001
+department,Divided,Divided Asia keys,4020,AK Tops Jersey & Woven,3269.0,72.6,0.0001
+department,Baby/Children,Boys Underwear & Basics,4224,Young Boy Socks,5161.0,71.65,0.0001
+department,Baby/Children,Kids Outerwear,4312,Kids Girl Big Acc,5709.0,68.2,0.0001
+department,Menswear,Men Other 2,8030,EQ H&M Man,2430.0,64.4,0.0001
+department,Baby/Children,Kids Outerwear,4322,Young Girl Big Acc,4504.0,63.5,0.0001
+department,Menswear,Men Other 2,5679,Denim wardrobe H&M man inactive from S.6,1235.0,61.47,0.0001
+department,Menswear,Contemporary Casual,5958,Knitwear inactive from s1,1762.0,59.29,0.0001
+department,Baby/Children,Boys Underwear & Basics,4214,Kids Boy Socks,4423.0,58.6,0.0001
+department,Baby/Children,"Kids Accessories, Swimwear & D",4220,Young boy Swimwear,3463.0,58.25,0.0001
+department,Menswear,Men Underwear,5888,Blanks,1457.0,58.25,0.0001
+department,Baby/Children,"Kids Accessories, Swimwear & D",4216,Dress-up Boys,2393.0,53.01,0.0001
+department,Divided,EQ Divided,1752,Bottoms,1897.0,46.83,0.0001
+department,Menswear,Men Project,5641,Local relevance,623.0,45.23,0.0001
+department,Baby/Children,Kids Outerwear,4222,Young Boy Big Acc,3848.0,42.22,0.0
+department,Menswear,Contemporary Street,5950,On Demand,2772.0,42.06,0.0
+department,Ladieswear,Womens Small accessories,3420,Small Accessories Extended,3431.0,40.97,0.0
+department,Menswear,Men Other,8090,Promotion/Other/Offer,1009.0,40.82,0.0
+department,Divided,Divided Complements Other,3938,EQ Ladies Denim,1574.0,40.23,0.0
+department,Menswear,Men Edition,7530,Accessories,452.0,38.23,0.0
+department,Baby/Children,"Kids Accessories, Swimwear & D",4210,Kids Boy Swimwear,3176.0,34.43,0.0
+department,Baby/Children,Young Girl,8815,License,953.0,25.04,0.0
+department,Ladieswear,Collaborations,4920,Take care,2580.0,23.65,0.0
+department,Menswear,Contemporary Smart,5555,Blazer,342.0,23.53,0.0
+department,Ladieswear,Womens Casual,3510,Accessories,2146.0,22.8,0.0
+department,Ladieswear,Ladies Other,1620,Jersey inactive from S.6,434.0,20.55,0.0
+department,Divided,Divided Complements Other,3939,Shoes Other,534.0,19.97,0.0
+department,Ladieswear,Ladies Other,1727,Test Ladies,583.0,18.51,0.0
+department,Baby/Children,Kids Local Relevance,7814,Girls Local Relevance,982.0,16.29,0.0
+department,Baby/Children,Baby Essentials & Complements,7050,Promotion / Other / Offer,1643.0,15.31,0.0
+department,Ladieswear,Womens Small accessories,4342,EQ & Special Collections,4052.0,14.57,0.0
+department,Sport,Kids Sports,6283,Tops Boys,579.0,14.3,0.0
+department,Sport,Kids Sports,8563,Bottoms Boys,626.0,13.79,0.0
+department,Baby/Children,"Kids Accessories, Swimwear & D",4213,Boys Small Acc & Bags,1265.0,13.76,0.0
+department,Baby/Children,Kids & Baby Shoes,4317,Sneakers small girl inactive from s2,844.0,11.83,0.0
+department,Baby/Children,Kids Local Relevance,7854,Girls Projects,725.0,11.63,0.0
+department,Baby/Children,Kids & Baby Shoes,4327,Sneakers big girl inactive from s2,519.0,10.85,0.0
+department,Divided,Divided Asia keys,4030,AK Other,444.0,9.66,0.0
+department,Baby/Children,Kids Boy,7857,Kids Boy Exclusive,272.0,7.36,0.0
+department,Baby/Children,Kids Girl,7757,Kids Girl Exclusive,244.0,7.02,0.0
+department,Baby/Children,"Kids Accessories, Swimwear & D",4323,Small Acc. Jewellery & Other,479.0,3.16,0.0
+department,Menswear,Men Underwear,7989,Underwear Jersey Fancy inactive from s1,190.0,3.12,0.0
+department,Sport,Kids Sports,8564,Accessories Boys,208.0,1.72,0.0
+department,Baby/Children,Kids Local Relevance,2930,Baby Girl Local Relevance,51.0,1.53,0.0
+department,Divided,Divided Complements Other,3931,Accessories Other,69.0,1.46,0.0
+department,Menswear,Contemporary Street,3943,EQ Divided Blue,66.0,0.99,0.0
+department,Baby/Children,Kids Girl,7819,Kids Girl License,18.0,0.55,0.0
+department,Menswear,Men Suits & Tailoring,5454,Suit Extended inactive from s1,9.0,0.5,0.0
+department,Baby/Children,Kids Boy,7659,Kids Boy License,15.0,0.27,0.0
+department,Baby/Children,Kids Local Relevance,2932,Baby Boy Local Relevance,10.0,0.25,0.0
+department,Sport,Ladies H&M Sport,8398,Woven bottoms inactive from S.7,5.0,0.13,0.0
+department,Menswear,Men Suits & Tailoring,5787,Shirt Extended inactive from s1,1.0,0.01,0.0

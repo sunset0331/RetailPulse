@@ -66,7 +66,11 @@ def broadcast_join(spark, tx, articles) -> Dict:
     rows_b, out["seconds_broadcast_join"] = _timed(broadcast.collect)
     out["plan_with_broadcast"] = "BroadcastHashJoin" if "BroadcastHashJoin" in _plan(broadcast) else "other"
     spark.conf.unset("spark.sql.autoBroadcastJoinThreshold")
-    out["same_result"] = sorted((r[0], round(r[1], 6)) for r in rows) == sorted((r[0], round(r[1], 6)) for r in rows_b)
+    # Summing 28.8 million doubles in a different order changes the last digits, so compare
+    # with a relative tolerance rather than exact decimals.
+    a, b = dict(rows), dict(rows_b)
+    out["same_result"] = a.keys() == b.keys() and all(abs(a[k] - b[k]) <= 1e-9 * max(abs(a[k]), 1.0) for k in a)
+    out["max_relative_difference"] = max((abs(a[k] - b[k]) / max(abs(a[k]), 1e-12) for k in a if k in b), default=0.0)
     return out
 
 
