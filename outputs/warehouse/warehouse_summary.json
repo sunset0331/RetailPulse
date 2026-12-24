@@ -9,11 +9,11 @@
   "fact_totals": {
     "lines": 28813419,
     "units": 31788324,
-    "revenue": 884645.9740382232,
+    "revenue": 884645.9740383383,
     "bulk_lines": 767
   },
   "dbt": {
-    "passed": 38,
+    "passed": 39,
     "warned": 0,
     "failed": 0,
     "results": [
@@ -21,91 +21,61 @@
         "node": "model.retailpulse.stg_customers",
         "status": "success",
         "failures": null,
-        "seconds": 0.27
-      },
-      {
-        "node": "model.retailpulse.stg_transactions",
-        "status": "success",
-        "failures": null,
-        "seconds": 0.28
+        "seconds": 0.38
       },
       {
         "node": "model.retailpulse.stg_articles",
         "status": "success",
         "failures": null,
-        "seconds": 0.29
+        "seconds": 0.4
+      },
+      {
+        "node": "model.retailpulse.stg_transactions",
+        "status": "success",
+        "failures": null,
+        "seconds": 0.41
       },
       {
         "node": "model.retailpulse.dim_channel",
         "status": "success",
         "failures": null,
-        "seconds": 1.5
-      },
-      {
-        "node": "model.retailpulse.dim_date",
-        "status": "success",
-        "failures": null,
-        "seconds": 1.51
-      },
-      {
-        "node": "test.retailpulse.not_null_dim_channel_channel_key.1956d08ce3",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.1
-      },
-      {
-        "node": "test.retailpulse.accepted_values_dim_channel_sales_channel_id__False__1__2___1.0fb0c6fec2",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.14
-      },
-      {
-        "node": "test.retailpulse.unique_dim_channel_sales_channel_id.f94e38de7e",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.06
-      },
-      {
-        "node": "test.retailpulse.unique_dim_channel_channel_key.992827e2a4",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.06
-      },
-      {
-        "node": "test.retailpulse.not_null_dim_date_date.78f11e7735",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.05
-      },
-      {
-        "node": "test.retailpulse.not_null_dim_date_date_key.881d0a31b6",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.05
-      },
-      {
-        "node": "test.retailpulse.unique_dim_date_date_key.0869fd48f9",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.16
-      },
-      {
-        "node": "test.retailpulse.unique_dim_date_date.dd069a8d31",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.17
+        "seconds": 0.99
       },
       {
         "node": "model.retailpulse.dim_article",
         "status": "success",
         "failures": null,
-        "seconds": 1.93
+        "seconds": 2.39
       },
       {
-        "node": "test.retailpulse.not_null_dim_article_article_key.16aea6e1c5",
+        "node": "model.retailpulse.dim_date",
+        "status": "success",
+        "failures": null,
+        "seconds": 1.34
+      },
+      {
+        "node": "test.retailpulse.not_null_dim_channel_channel_key.1956d08ce3",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.09
+        "seconds": 0.29
+      },
+      {
+        "node": "test.retailpulse.accepted_values_dim_channel_sales_channel_id__False__1__2___1.0fb0c6fec2",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.45
+      },
+      {
+        "node": "test.retailpulse.unique_dim_channel_channel_key.992827e2a4",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.16
+      },
+      {
+        "node": "test.retailpulse.unique_dim_channel_sales_channel_id.f94e38de7e",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.15
       },
       {
         "node": "test.retailpulse.not_null_dim_article_article_id.7154b33d43",
@@ -117,97 +87,133 @@
         "node": "test.retailpulse.hierarchy_codes_have_one_name",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.15
+        "seconds": 0.28
       },
       {
-        "node": "test.retailpulse.unique_dim_article_article_key.6330f6ae17",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.09
-      },
-      {
-        "node": "test.retailpulse.unique_dim_article_article_id.d66bf045e2",
+        "node": "test.retailpulse.not_null_dim_article_article_key.16aea6e1c5",
         "status": "pass",
         "failures": 0,
         "seconds": 0.1
       },
       {
+        "node": "test.retailpulse.unique_dim_article_article_id.d66bf045e2",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.22
+      },
+      {
+        "node": "test.retailpulse.unique_dim_article_article_key.6330f6ae17",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.21
+      },
+      {
+        "node": "test.retailpulse.not_null_dim_date_date_key.881d0a31b6",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.07
+      },
+      {
+        "node": "test.retailpulse.not_null_dim_date_date.78f11e7735",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.09
+      },
+      {
+        "node": "test.retailpulse.unique_dim_date_date_key.0869fd48f9",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.14
+      },
+      {
+        "node": "test.retailpulse.unique_dim_date_date.dd069a8d31",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.17
+      },
+      {
+        "node": "snapshot.retailpulse.customers_snapshot",
+        "status": "success",
+        "failures": null,
+        "seconds": 5.15
+      },
+      {
         "node": "model.retailpulse.dim_customer",
         "status": "success",
         "failures": null,
-        "seconds": 5.77
+        "seconds": 6.99
       },
       {
         "node": "test.retailpulse.not_null_dim_customer_customer_id.9775012dfc",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.16
+        "seconds": 0.19
       },
       {
         "node": "test.retailpulse.accepted_values_dim_customer_age_band__16_24__25_34__35_44__45_54__55_64__65___UNKNOWN.9eb2eadf0f",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.24
+        "seconds": 0.22
       },
       {
         "node": "test.retailpulse.accepted_values_dim_customer_club_member_status__ACTIVE__PRE_CREATE__LEFT_CLUB__UNKNOWN.b492edc15f",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.24
+        "seconds": 0.23
       },
       {
         "node": "test.retailpulse.accepted_values_dim_customer_fashion_news_frequency__NONE__REGULARLY__MONTHLY__UNKNOWN.85bb3ba001",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.24
+        "seconds": 0.23
       },
       {
         "node": "test.retailpulse.not_null_dim_customer_customer_key.c289fe4d1f",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.11
+        "seconds": 0.1
       },
       {
         "node": "test.retailpulse.unique_dim_customer_customer_key.7b0683cc6e",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.29
+        "seconds": 0.31
       },
       {
         "node": "test.retailpulse.unique_dim_customer_customer_id.b42affccd1",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.33
+        "seconds": 0.32
       },
       {
         "node": "model.retailpulse.fact_sales",
         "status": "success",
         "failures": null,
-        "seconds": 11.15
-      },
-      {
-        "node": "test.retailpulse.not_null_fact_sales_quantity.123217c37f",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.12
-      },
-      {
-        "node": "test.retailpulse.not_null_fact_sales_revenue.9966c797f6",
-        "status": "pass",
-        "failures": 0,
-        "seconds": 0.12
+        "seconds": 10.84
       },
       {
         "node": "test.retailpulse.not_null_fact_sales_date_key.5bcf660bf4",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.13
+        "seconds": 0.11
+      },
+      {
+        "node": "test.retailpulse.not_null_fact_sales_quantity.123217c37f",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.11
+      },
+      {
+        "node": "test.retailpulse.not_null_fact_sales_revenue.9966c797f6",
+        "status": "pass",
+        "failures": 0,
+        "seconds": 0.14
       },
       {
         "node": "test.retailpulse.quantity_is_positive",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.14
+        "seconds": 0.16
       },
       {
         "node": "test.retailpulse.fact_reconciles_with_silver",
@@ -216,39 +222,39 @@
         "seconds": 0.48
       },
       {
-        "node": "test.retailpulse.relationships_fact_sales_article_key__article_key__ref_dim_article_.bae869eb00",
+        "node": "test.retailpulse.relationships_fact_sales_channel_key__channel_key__ref_dim_channel_.2c0cd5e3b2",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.85
+        "seconds": 0.54
       },
       {
         "node": "test.retailpulse.unknown_members_unused",
         "status": "pass",
         "failures": 0,
-        "seconds": 0.07
+        "seconds": 0.06
       },
       {
         "node": "test.retailpulse.relationships_fact_sales_date_key__date_key__ref_dim_date_.bb89620e8b",
         "status": "pass",
         "failures": 0,
-        "seconds": 1.12
+        "seconds": 0.45
       },
       {
-        "node": "test.retailpulse.relationships_fact_sales_channel_key__channel_key__ref_dim_channel_.2c0cd5e3b2",
+        "node": "test.retailpulse.relationships_fact_sales_article_key__article_key__ref_dim_article_.bae869eb00",
         "status": "pass",
         "failures": 0,
-        "seconds": 1.47
+        "seconds": 1.12
       },
       {
         "node": "test.retailpulse.relationships_fact_sales_customer_key__customer_key__ref_dim_customer_.b73e463cef",
         "status": "pass",
         "failures": 0,
-        "seconds": 1.73
+        "seconds": 1.55
       }
     ]
   },
   "seconds": {
-    "dbt_build": 32.0,
-    "olap": 12.9
+    "dbt_build": 31.6,
+    "olap": 21.7
   }
 }
