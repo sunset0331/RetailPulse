@@ -86,7 +86,7 @@ def weekly_sales(tables: Path, out: Path) -> Optional[Path]:
     b.set_title("Share of revenue through channel 2 (%)")
     only_2 = w[w.channel_2_share >= 0.999]
     if len(only_2) >= 2:  # weeks with channel 1 near zero (spring 2020)
-        start, end = only_2.retail_week_start.min(), only_2.retail_week_start.max() + pd.Timedelta(days=6)
+        start, end = only_2.retail_week_start.min(), only_2.retail_week_start.max() + pd.Timedelta(6, unit="D")
         b.axvspan(start, end, color="#efefef", zorder=0)
         b.annotate(f"{start:%d %b} to {end:%d %b %Y}:\nover 99.9 % through channel 2", (end, 100),
                    xytext=(6, -14), textcoords="offset points", color=INK_2, fontsize=8, va="top")
