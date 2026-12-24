@@ -1,13 +1,13 @@
 """
-Kaggle CPU kernel: H&M's files through the lakehouse layers, bronze then silver.
+Kaggle CPU kernel: H&M's files through the lakehouse (bronze, silver) into the warehouse.
 
 Inputs: the competition data (h-and-m-personalized-fashion-recommendations) and the
 code dataset <owner>/retailpulse-src (kaggle/package_code.sh, one commit, in COMMIT).
 
 Environment: a clean Python 3.12 virtual environment (uv) with requirements.txt, the
 same pins as the laptop; Java 17 from apt if the image has no Java 17 or later.
-Outputs in /kaggle/working/out: bronze_profile.json, silver_profile.json, run.json,
-pip_freeze.txt. The Delta tables are written to /tmp/lake and not kept (they are rebuilt
+Outputs in /kaggle/working/out: bronze_profile.json, silver_profile.json,
+warehouse_summary.json (table sizes and every dbt test), olap/*.csv, run.json, pip_freeze.txt. The Delta tables are written to /tmp/lake and not kept (they are rebuilt
 from the CSVs in about 15 minutes).
 """
 
@@ -77,6 +77,8 @@ def main() -> None:
     memory = f"{max(mem_gb - 6, 4)}g"
     sh(f"{PY} scripts/run_bronze.py --raw {raw} --lake /tmp/lake --out {OUT} --memory {memory}")
     sh(f"{PY} scripts/run_silver.py --lake /tmp/lake --out {OUT} --memory {memory}")
+    sh(f"{PY} scripts/run_warehouse.py --lake /tmp/lake --duckdb /tmp/retailpulse.duckdb --out {OUT} "
+       f"--memory {max(mem_gb - 8, 4)}GB")
     sh(f"{PY} -m pip freeze > {OUT}/pip_freeze.txt")
     with open(f"{OUT}/run.json", "w") as f:
         json.dump({"commit": commit, "java": java_major(), "ram_gb": mem_gb, "cpus": os.cpu_count(),
