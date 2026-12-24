@@ -1,0 +1,26 @@
+# RetailPulse warehouse: ELT. Spark loads and cleans the data into silver Delta tables;
+# dbt (on DuckDB) models it into a Kimball star schema inside the warehouse.
+name: retailpulse
+version: "1.0.0"
+config-version: 2
+profile: retailpulse
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+vars:
+  # A purchase line with at least this many identical units is flagged as a bulk line
+  # (set from the quantity distribution in outputs/silver/silver_profile.json).
+  bulk_line_min_quantity: 20
+
+models:
+  retailpulse:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

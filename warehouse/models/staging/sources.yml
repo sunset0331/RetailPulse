@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: silver
+    description: Cleaned Delta tables written by Spark (src/retailpulse/silver.py), read through DuckDB's delta_scan, which follows the Delta transaction log, so replaced files are never read.
+    meta:
+      external_location: "delta_scan('{{ env_var('RETAILPULSE_LAKE') }}/silver/{name}')"
+    tables:
+      - name: customers
+        description: One row per customer.
+      - name: articles
+        description: One row per article, with its product hierarchy.
+      - name: transactions
+        description: One row per purchase line (identical rows collapsed into a quantity).
