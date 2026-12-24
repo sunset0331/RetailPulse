@@ -11,7 +11,7 @@ select
     ch.channel_name,
     c.age_band,
     count(*) as lines,
-    sum(f.quantity) as units,
+    cast(sum(f.quantity) as bigint) as units,
     round(sum(f.revenue), 4) as revenue
 from {{ ref('fact_sales') }} f
 join {{ ref('dim_date') }} d using (date_key)

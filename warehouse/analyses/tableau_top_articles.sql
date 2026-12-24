@@ -1,7 +1,7 @@
 -- Tableau extract: the 500 articles with the most revenue, with their hierarchy and colour,
 -- for a best-sellers table and treemap.
 with by_article as (
-    select f.article_key, sum(f.quantity) as units, sum(f.revenue) as revenue,
+    select f.article_key, cast(sum(f.quantity) as bigint) as units, sum(f.revenue) as revenue,
            count(distinct f.customer_key) as buyers,
            min(d.date) as first_sale, max(d.date) as last_sale
     from {{ ref('fact_sales') }} f
