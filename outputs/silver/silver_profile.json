@@ -1,0 +1,44 @@
+{
+  "rows": {
+    "bronze_transactions": 31788324,
+    "silver_lines": 28813419,
+    "silver_units": 31788324,
+    "units_reconcile_with_bronze": true,
+    "customers": 1371980,
+    "articles": 105542
+  },
+  "quantity": {
+    "lines_by_quantity_1_to_10": {
+      "1": 26269511,
+      "2": 2285073,
+      "3": 177237,
+      "4": 55412,
+      "5": 9259,
+      "6": 8181,
+      "7": 1733,
+      "8": 2132,
+      "9": 911,
+      "10": 1112
+    },
+    "lines_over_10": 2858,
+    "lines_20_or_more": 767,
+    "lines_50_or_more": 43,
+    "p99": 2.0,
+    "p999": 4.0,
+    "p9999": 10.0,
+    "max": 569
+  },
+  "revenue_total": 884645.9740492511,
+  "lines_by_channel": {
+    "1": 9126613,
+    "2": 19686806
+  },
+  "placeholder_postcodes": {
+    "codes": 1,
+    "customers": 120303
+  },
+  "seconds": {
+    "customers_articles": 47.7,
+    "transactions": 119.8
+  }
+}

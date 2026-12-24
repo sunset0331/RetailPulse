@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per day the data covers; the retail week runs Wednesday to Tuesday.
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+      - name: date
+        tests: [unique, not_null]
+
+  - name: dim_customer
+    description: One row per customer, plus the unknown member (key -1).
+    columns:
+      - name: customer_key
+        tests: [unique, not_null]
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: club_member_status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [ACTIVE, PRE-CREATE, LEFT CLUB, UNKNOWN]
+      - name: fashion_news_frequency
+        tests:
+          - accepted_values:
+              arguments:
+                values: [NONE, REGULARLY, MONTHLY, UNKNOWN]
+      - name: age_band
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["16-24", "25-34", "35-44", "45-54", "55-64", "65+", UNKNOWN]
+
+  - name: dim_article
+    description: One row per article with its product hierarchy, plus the unknown member (key -1).
+    columns:
+      - name: article_key
+        tests: [unique, not_null]
+      - name: article_id
+        tests: [unique, not_null]
+
+  - name: dim_channel
+    description: The two sales channels, plus the unknown member (key -1).
+    columns:
+      - name: channel_key
+        tests: [unique, not_null]
+      - name: sales_channel_id
+        tests:
+          - unique
+          - accepted_values:
+              arguments:
+                values: [1, 2, -1]
+                quote: false
+
+  - name: fact_sales
+    description: Grain is one purchase line (customer, article, price, channel, day).
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: customer_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: article_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_article')
+                field: article_key
+      - name: channel_key
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_channel')
+                field: channel_key
+      - name: quantity
+        tests: [not_null]
+      - name: revenue
+        tests: [not_null]

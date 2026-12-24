@@ -1,0 +1,13 @@
+# Run from warehouse/ with --profiles-dir . (or DBT_PROFILES_DIR=warehouse).
+# RETAILPULSE_LAKE points at the lakehouse folder that holds silver/;
+# RETAILPULSE_DUCKDB is the warehouse file dbt builds.
+retailpulse:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('RETAILPULSE_DUCKDB', 'retailpulse.duckdb') }}"
+      threads: 4
+      extensions: [delta]
+      settings:
+        memory_limit: "{{ env_var('RETAILPULSE_DUCKDB_MEMORY', '2GB') }}"
