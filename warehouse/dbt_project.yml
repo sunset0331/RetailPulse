@@ -14,8 +14,9 @@ target-path: target
 clean-targets: [target, dbt_packages]
 
 vars:
-  # A purchase line with at least this many identical units is flagged as a bulk line
-  # (set from the quantity distribution in outputs/silver/silver_profile.json).
+  # A purchase line with at least this many identical units is flagged as a bulk line.
+  # From the quantity distribution (outputs/silver/silver_profile.json): 91 % of lines are
+  # one unit and the 99.99th percentile is 10, so 20 is twice it; 767 of 28.8M lines.
   bulk_line_min_quantity: 20
 
 models:
