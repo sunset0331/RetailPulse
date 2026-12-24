@@ -19,7 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Dict, Optional
 
-SLOT = ["#257de0", "#f47230", "#00b894", "#f2a600"]   # categorical slots 1-4
+SLOT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]   # categorical slots 1-5, fixed order
 BLUE_RAMP = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
 UP, DOWN = "#257de0", "#ec4647"                        # diverging poles
 INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
@@ -43,7 +43,7 @@ def pyplot():
         "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
         "font.family": "sans-serif", "font.size": 9, "text.color": INK,
         "axes.edgecolor": AXIS, "axes.labelcolor": INK_2, "axes.titlesize": 10, "axes.titleweight": "bold",
-        "axes.titlecolor": INK, "axes.titlelocation": "left", "axes.grid": True, "grid.color": GRID,
+        "axes.titlecolor": INK, "axes.titlelocation": "left", "axes.grid": True, "axes.axisbelow": True, "grid.color": GRID,
         "grid.linewidth": 0.6, "axes.spines.top": False, "axes.spines.right": False,
         "xtick.color": INK_2, "ytick.color": INK_2, "legend.frameon": False, "lines.linewidth": 2,
     })
