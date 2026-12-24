@@ -256,3 +256,44 @@ def bought_together(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "bought_together.png", dpi=160)
     plt.close(fig)
     return out / "bought_together.png"
+
+
+@chart
+def spark_concepts(tables: Path, out: Path) -> Optional[Path]:
+    """Each Spark and Delta experiment as without / with, one panel per measure (units differ)."""
+    import json
+
+    path = CONCEPTS_DIR / "concepts.json"
+    if not path.exists():
+        return None
+    c = json.loads(path.read_text())
+    panels = [
+        ("Partition pruning: files read", "all months", "one partition",
+         c["partition_pruning"]["files_read_without"], c["partition_pruning"]["files_read_with_partition_filter"], "{:.0f}"),
+        ("Partition pruning: seconds", "all months", "one partition",
+         c["partition_pruning"]["seconds_without"], c["partition_pruning"]["seconds_with_partition_filter"], "{:.1f}"),
+        ("Join with articles: seconds", "sort-merge", "broadcast",
+         c["broadcast_join"]["seconds_shuffle_join"], c["broadcast_join"]["seconds_broadcast_join"], "{:.1f}"),
+        ("Two repeated queries: seconds", "recomputed", "cached",
+         c["caching"]["seconds_two_queries_uncached"], c["caching"]["seconds_two_queries_cached"], "{:.1f}"),
+        ("Largest shuffle partition / median", "no salt", "salted",
+         c["skew_and_salting"]["without_salt"]["max_over_median"], c["skew_and_salting"]["with_salt"]["max_over_median"], "{:.2f}"),
+        ("Files after OPTIMIZE", "before", "after",
+         c["delta_optimize_zorder"]["files_before"], c["delta_optimize_zorder"]["files_after"], "{:.0f}"),
+    ]
+    plt = pyplot()
+    fig, axes = plt.subplots(2, 3, figsize=(9, 5))
+    for ax, (title, a_label, b_label, a, b, fmt) in zip(axes.flat, panels):
+        ax.bar([0, 1], [a, b], color=SLOT[:2], width=0.6, edgecolor="white", linewidth=2)
+        for x, v in zip([0, 1], [a, b]):
+            ax.text(x, v, fmt.format(v), ha="center", va="bottom", color=INK, fontsize=8)
+        ax.set_xticks([0, 1], [a_label, b_label])
+        ax.set_title(title, fontsize=9)
+        ax.set_ylim(0, max(a, b) * 1.18)
+        ax.grid(axis="x", visible=False)
+    fig.suptitle("Spark and Delta Lake on 28.8 million purchase lines (4 CPU cores)", x=0.01, ha="left",
+                 fontsize=10, fontweight="bold", color=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.savefig(out / "spark_concepts.png", dpi=160)
+    plt.close(fig)
+    return out / "spark_concepts.png"
