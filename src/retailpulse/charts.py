@@ -149,3 +149,32 @@ def channel_by_age(tables: Path, out: Path) -> Optional[Path]:
     ax.grid(axis="x", visible=False)
     ax.legend(loc="upper right")
     return save(fig, out / "channel_by_age.png")
+
+
+@chart
+def cohort_retention(tables: Path, out: Path) -> Optional[Path]:
+    """Share of each monthly cohort buying again, 1 to 12 months after the first purchase (one blue ramp)."""
+    import pandas as pd
+    from matplotlib.colors import LinearSegmentedColormap
+
+    c = pd.read_csv(tables / "business_cohort_retention.csv")
+    c = c[(c.months_since_first >= 1) & (c.months_since_first <= 12)]
+    if c.empty:
+        return None
+    grid = c.pivot(index="cohort", columns="months_since_first", values="retention") * 100
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 0.28 * len(grid) + 1.6))
+    im = ax.imshow(grid.values, cmap=LinearSegmentedColormap.from_list("blue", BLUE_RAMP), aspect="auto")
+    ax.set_xticks(range(grid.shape[1]), grid.columns)
+    ax.set_yticks(range(grid.shape[0]), grid.index)
+    ax.set_xlabel("months since the first purchase in the data")
+    ax.set_title("Share of each monthly cohort buying again (%)")
+    ax.grid(False)
+    fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.text(0.01, 0.01, "The data starts on 20 Sep 2018, so the first cohorts also hold long-standing customers seen for "
+             "the first time,\nnot only new ones. The last cell of each row is a partial month (the data ends on 22 Sep 2020).",
+             color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "cohort_retention.png", dpi=160)
+    plt.close(fig)
+    return out / "cohort_retention.png"
