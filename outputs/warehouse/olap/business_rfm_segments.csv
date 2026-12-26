@@ -1,7 +1,7 @@
 segment,customers,share_of_customers,share_of_revenue,median_recency_days,median_purchase_days
-Champions,383598,0.2816,0.6775,29.0,12.0
-Loyal,277513,0.2037,0.168,111.0,4.0
-At risk,156257,0.1147,0.0858,347.0,4.0
-Hibernating,388655,0.2853,0.0505,522.0,1.0
-Need attention,95743,0.0703,0.0121,165.0,1.0
-New or promising,60515,0.0444,0.0061,47.0,1.0
+Champions,374158,0.2747,0.6744,30.0,13.0
+Loyal,215862,0.1585,0.1555,116.0,4.0
+At risk,141172,0.1036,0.0824,353.0,4.0
+Hibernating,403562,0.2962,0.0538,511.0,1.0
+Need attention,123967,0.091,0.0187,159.0,1.0
+New or promising,103560,0.076,0.0152,47.0,1.0

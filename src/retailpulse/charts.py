@@ -1,0 +1,299 @@
+"""
+Charts of the warehouse results, as static PNGs for the README.
+
+Colours come from a validated palette:
+  - categorical slots in a fixed order, so an entity keeps its colour (channel 1 is
+    always slot 1, channel 2 slot 2);
+  - one blue ramp for magnitude (heatmaps);
+  - blue and red for growth and decline, with zero as the neutral line.
+Each chart has one y-axis: two measures get two panels, never a second scale. Text uses
+the ink colours, not series colours, and gridlines and axes stay quiet.
+
+Every chart function takes the folder of analysis tables (warehouse/analyses results)
+and an output folder, and returns the PNG it wrote, or None when the data cannot support
+the chart (a small sample, for example).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable, Dict, Optional
+
+SLOT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]   # categorical slots 1-5, fixed order
+BLUE_RAMP = ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
+UP, DOWN = "#257de0", "#ec4647"                        # diverging poles
+INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
+
+CHARTS: Dict[str, Callable] = {}
+CONCEPTS_DIR = Path(__file__).resolve().parents[2] / "outputs" / "concepts"   # Spark and Delta experiment results
+
+
+def chart(fn: Callable) -> Callable:
+    """Register a chart function under its name."""
+    CHARTS[fn.__name__] = fn
+    return fn
+
+
+def pyplot():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({
+        "figure.facecolor": "white", "axes.facecolor": "white", "savefig.facecolor": "white",
+        "font.family": "sans-serif", "font.size": 9, "text.color": INK,
+        "axes.edgecolor": AXIS, "axes.labelcolor": INK_2, "axes.titlesize": 10, "axes.titleweight": "bold",
+        "axes.titlecolor": INK, "axes.titlelocation": "left", "axes.grid": True, "axes.axisbelow": True, "grid.color": GRID,
+        "grid.linewidth": 0.6, "axes.spines.top": False, "axes.spines.right": False,
+        "xtick.color": INK_2, "ytick.color": INK_2, "legend.frameon": False, "lines.linewidth": 2,
+    })
+    return plt
+
+
+def save(fig, path: Path) -> Path:
+    fig.tight_layout()
+    fig.savefig(path, dpi=160)
+    import matplotlib.pyplot as plt
+
+    plt.close(fig)
+    return path
+
+
+def draw_all(tables: Path, out: Path, names: Optional[list] = None) -> Dict[str, Optional[Path]]:
+    out.mkdir(parents=True, exist_ok=True)
+    return {name: CHARTS[name](tables, out) for name in (names or CHARTS)}
+
+
+@chart
+def weekly_sales(tables: Path, out: Path) -> Optional[Path]:
+    """Weekly revenue and channel 2's share of it, as two panels (two measures, two axes)."""
+    import pandas as pd
+
+    w = pd.read_csv(tables / "business_weekly_sales.csv", parse_dates=["retail_week_start"])
+    w = w[w.full_week] if w.full_week.any() else w
+    if len(w) < 2:
+        return None
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(2, 1, figsize=(8, 5.2), sharex=True, gridspec_kw={"height_ratios": [3, 2]})
+    a.plot(w.retail_week_start, w.revenue, color=SLOT[0])
+    a.set_title("Weekly revenue (H&M's scaled prices), full retail weeks, Wednesday to Tuesday")
+    a.set_ylim(bottom=0)
+    peak = w.loc[w.revenue.idxmax()]
+    a.annotate(f"peak: week of {peak.retail_week_start:%d %b %Y}", (peak.retail_week_start, peak.revenue),
+               xytext=(8, -2), textcoords="offset points", color=INK_2, fontsize=8)
+    b.plot(w.retail_week_start, 100 * w.channel_2_share, color=SLOT[0])
+    b.set_title("Share of revenue through channel 2 (%)")
+    only_2 = w[w.channel_2_share >= 0.999]
+    if len(only_2) >= 2:  # weeks with channel 1 near zero (spring 2020)
+        start, end = only_2.retail_week_start.min(), only_2.retail_week_start.max() + pd.Timedelta(6, unit="D")
+        b.axvspan(start, end, color="#efefef", zorder=0)
+        b.annotate(f"{start:%d %b} to {end:%d %b %Y}:\nover 99.9 % through channel 2", (end, 100),
+                   xytext=(6, -14), textcoords="offset points", color=INK_2, fontsize=8, va="top")
+    fig.autofmt_xdate()
+    return save(fig, out / "weekly_sales.png")
+
+
+@chart
+def product_hierarchy(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue by index group, then the ten largest sections (drill-down from the roll-up query)."""
+    import pandas as pd
+
+    r = pd.read_csv(tables / "olap_rollup_product_hierarchy.csv")
+    groups = r[r.level == "index group"].sort_values("revenue", ascending=False)
+    sections = r[r.level == "section"].nlargest(10, "revenue").iloc[::-1]
+    if groups.empty:
+        return None
+    colour = {g: SLOT[i] if i < len(SLOT) else "#9c9c9c" for i, g in enumerate(groups.index_group_name)}
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(2, 1, figsize=(8, 6.2), gridspec_kw={"height_ratios": [len(groups), len(sections)]})
+    g = groups.iloc[::-1]
+    a.barh(g.index_group_name, g.revenue, color=[colour[x] for x in g.index_group_name], height=0.6,
+           edgecolor="white", linewidth=2)
+    for y, (rev, share) in enumerate(zip(g.revenue, g.share_of_level)):
+        a.text(rev, y, f"  {share:.0%}", va="center", color=INK, fontsize=8)
+    a.set_title("Revenue by index group (share of all revenue)")
+    a.set_xlim(right=groups.revenue.max() * 1.12)
+    b.barh(sections.section_name, sections.revenue, color=[colour.get(x, "#9c9c9c") for x in sections.index_group_name],
+           height=0.6, edgecolor="white", linewidth=2)
+    for y, (rev, share) in enumerate(zip(sections.revenue, sections.share_of_level)):
+        b.text(rev, y, f"  {share:.0%}", va="center", color=INK, fontsize=8)
+    b.set_title("Ten largest sections, coloured by index group (share of all revenue)")
+    b.set_xlim(right=sections.revenue.max() * 1.15)
+    for ax in (a, b):
+        ax.grid(axis="y", visible=False)
+        ax.set_xlabel("revenue (H&M's scaled prices)")
+    return save(fig, out / "product_hierarchy.png")
+
+
+@chart
+def channel_by_age(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue per customer by age band, side by side for the two channels (from the cube query)."""
+    import pandas as pd
+
+    c = pd.read_csv(tables / "olap_cube_channel_age.csv")
+    c = c[(c.grouping_id == 0) & (c.age_band != "UNKNOWN")]
+    if c.empty:
+        return None
+    bands = sorted(c.age_band.unique(), key=lambda b: int(b.split("-")[0].rstrip("+")))
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    width = 0.38
+    for i, ch in enumerate(["Channel 1", "Channel 2"]):
+        vals = c[c.channel == ch].set_index("age_band").reindex(bands).revenue_per_customer
+        xs = [x + (i - 0.5) * width for x in range(len(bands))]
+        ax.bar(xs, vals, width=width, color=SLOT[i], label=ch, edgecolor="white", linewidth=2)
+    ax.set_xticks(range(len(bands)), bands)
+    ax.set_xlabel("age band")
+    ax.set_ylabel("revenue per customer")
+    ax.set_title("Revenue per customer by age band and channel, over two years")
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="upper right")
+    return save(fig, out / "channel_by_age.png")
+
+
+@chart
+def cohort_retention(tables: Path, out: Path) -> Optional[Path]:
+    """Share of each monthly cohort buying again, 1 to 12 months after the first purchase (one blue ramp)."""
+    import pandas as pd
+    from matplotlib.colors import LinearSegmentedColormap
+
+    c = pd.read_csv(tables / "business_cohort_retention.csv")
+    c = c[(c.months_since_first >= 1) & (c.months_since_first <= 12)]
+    if c.empty:
+        return None
+    grid = c.pivot(index="cohort", columns="months_since_first", values="retention") * 100
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 0.28 * len(grid) + 1.6))
+    im = ax.imshow(grid.values, cmap=LinearSegmentedColormap.from_list("blue", BLUE_RAMP), aspect="auto")
+    ax.set_xticks(range(grid.shape[1]), grid.columns)
+    ax.set_yticks(range(grid.shape[0]), grid.index)
+    ax.set_xlabel("months since the first purchase in the data")
+    ax.set_title("Share of each monthly cohort buying again (%)")
+    ax.grid(False)
+    fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.text(0.01, 0.01, "The data starts on 20 Sep 2018, so the first cohorts also hold long-standing customers seen for "
+             "the first time,\nnot only new ones. The last cell of each row is a partial month (the data ends on 22 Sep 2020).",
+             color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "cohort_retention.png", dpi=160)
+    plt.close(fig)
+    return out / "cohort_retention.png"
+
+
+@chart
+def rfm_segments(tables: Path, out: Path) -> Optional[Path]:
+    """Each RFM segment's share of customers next to its share of revenue."""
+    import pandas as pd
+
+    s = pd.read_csv(tables / "business_rfm_segments.csv")
+    if s.empty:
+        return None
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    width = 0.38
+    for i, (col, label) in enumerate([("share_of_customers", "share of customers"), ("share_of_revenue", "share of revenue")]):
+        xs = [x + (i - 0.5) * width for x in range(len(s))]
+        ax.bar(xs, 100 * s[col], width=width, color=SLOT[i], label=label, edgecolor="white", linewidth=2)
+        if col == "share_of_revenue":  # label revenue shares; small ones are too short to read off the bar
+            for x, v in zip(xs, s[col]):
+                ax.text(x, 100 * v, f"{v:.0%}" if v >= 0.01 else f"{v:.1%}", ha="center", va="bottom", color=INK, fontsize=8)
+    ax.set_xticks(range(len(s)), s.segment)
+    ax.set_ylabel("%")
+    ax.set_title("RFM segments on the last day: share of customers and of revenue")
+    ax.grid(axis="x", visible=False)
+    ax.legend()
+    return save(fig, out / "rfm_segments.png")
+
+
+@chart
+def yoy_growth(tables: Path, out: Path) -> Optional[Path]:
+    """Revenue growth by index group, Oct 2019 to Sep 2020 against the year before (blue up, red down)."""
+    import pandas as pd
+
+    y = pd.read_csv(tables / "business_yoy_index_group.csv").dropna(subset=["growth"]).sort_values("growth")
+    if y.empty:  # the data does not cover both twelve-month periods
+        return None
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 3.2))
+    ax.barh(y.index_group_name, 100 * y.growth, color=[UP if g >= 0 else DOWN for g in y.growth], height=0.6,
+            edgecolor="white", linewidth=2)
+    for k, g in enumerate(y.growth):
+        ax.text(100 * g, k, f" {g:+.1%} ", va="center", ha="left" if g >= 0 else "right", color=INK, fontsize=8)
+    ax.axvline(0, color=AXIS, linewidth=1)
+    lo, hi = 100 * y.growth.min(), 100 * y.growth.max()
+    ax.set_xlim(min(lo, 0) * 1.4 - 2, max(hi, 0) * 1.4 + 2)
+    ax.set_xlabel("% change in revenue")
+    ax.set_title("Revenue growth by index group, Oct 2019 to Sep 2020 against Oct 2018 to Sep 2019")
+    ax.grid(axis="y", visible=False)
+    return save(fig, out / "yoy_growth.png")
+
+
+@chart
+def bought_together(tables: Path, out: Path) -> Optional[Path]:
+    """Product types most often in the same basket (MapReduce counts): support as length, lift as colour."""
+    import pandas as pd
+
+    path = CONCEPTS_DIR / "cooccurrence_top_pairs.csv"
+    if not path.exists():
+        return None
+    pairs = pd.read_csv(path).nlargest(12, "baskets").iloc[::-1]
+    labels = [f"{a} + {b}" for a, b in zip(pairs.type_a, pairs.type_b)]
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(8, 4.4))
+    ax.barh(labels, 100 * pairs.support, color=[UP if l >= 1 else DOWN for l in pairs.lift], height=0.6,
+            edgecolor="white", linewidth=2)
+    for y, (sup, lift) in enumerate(zip(pairs.support, pairs.lift)):
+        ax.text(100 * sup, y, f"  lift {lift:.2f}", va="center", color=INK, fontsize=8)
+    ax.set_xlim(right=100 * pairs.support.max() * 1.25)
+    ax.set_xlabel("% of baskets (one customer, one day) holding both")
+    ax.set_title("Product types most often bought together")
+    ax.grid(axis="y", visible=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.text(0.01, 0.01, "Lift: how many times more often the pair shares a basket than chance would give. Blue: above 1 "
+             "(bought together);\nred: below 1 (together less often than chance, a hint that one is bought instead of the other).",
+             color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "bought_together.png", dpi=160)
+    plt.close(fig)
+    return out / "bought_together.png"
+
+
+@chart
+def spark_concepts(tables: Path, out: Path) -> Optional[Path]:
+    """Each Spark and Delta experiment as without / with, one panel per measure (units differ)."""
+    import json
+
+    path = CONCEPTS_DIR / "concepts.json"
+    if not path.exists():
+        return None
+    c = json.loads(path.read_text())
+    panels = [
+        ("Partition pruning: files read", "all months", "one partition",
+         c["partition_pruning"]["files_read_without"], c["partition_pruning"]["files_read_with_partition_filter"], "{:.0f}"),
+        ("Partition pruning: seconds", "all months", "one partition",
+         c["partition_pruning"]["seconds_without"], c["partition_pruning"]["seconds_with_partition_filter"], "{:.1f}"),
+        ("Join with articles: seconds", "sort-merge", "broadcast",
+         c["broadcast_join"]["seconds_shuffle_join"], c["broadcast_join"]["seconds_broadcast_join"], "{:.1f}"),
+        ("Two repeated queries: seconds", "recomputed", "cached",
+         c["caching"]["seconds_two_queries_uncached"], c["caching"]["seconds_two_queries_cached"], "{:.1f}"),
+        ("Largest shuffle partition / median", "no salt", "salted",
+         c["skew_and_salting"]["without_salt"]["max_over_median"], c["skew_and_salting"]["with_salt"]["max_over_median"], "{:.2f}"),
+        ("Files after OPTIMIZE", "before", "after",
+         c["delta_optimize_zorder"]["files_before"], c["delta_optimize_zorder"]["files_after"], "{:.0f}"),
+    ]
+    plt = pyplot()
+    fig, axes = plt.subplots(2, 3, figsize=(9, 5))
+    for ax, (title, a_label, b_label, a, b, fmt) in zip(axes.flat, panels):
+        ax.bar([0, 1], [a, b], color=SLOT[:2], width=0.6, edgecolor="white", linewidth=2)
+        for x, v in zip([0, 1], [a, b]):
+            ax.text(x, v, fmt.format(v), ha="center", va="bottom", color=INK, fontsize=8)
+        ax.set_xticks([0, 1], [a_label, b_label])
+        ax.set_title(title, fontsize=9)
+        ax.set_ylim(0, max(a, b) * 1.18)
+        ax.grid(axis="x", visible=False)
+    fig.suptitle("Spark and Delta Lake on 28.8 million purchase lines (4 CPU cores)", x=0.01, ha="left",
+                 fontsize=10, fontweight="bold", color=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.savefig(out / "spark_concepts.png", dpi=160)
+    plt.close(fig)
+    return out / "spark_concepts.png"

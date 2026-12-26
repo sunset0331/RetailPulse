@@ -85,3 +85,21 @@ models:
         tests: [not_null]
       - name: revenue
         tests: [not_null]
+
+  - name: customer_rfm
+    description: Recency, frequency and monetary scores (1 to 5 by quintile) and RFM segment, one row per customer who bought.
+    columns:
+      - name: customer_key
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: segment
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [Champions, Loyal, New or promising, Need attention, At risk, Hibernating]

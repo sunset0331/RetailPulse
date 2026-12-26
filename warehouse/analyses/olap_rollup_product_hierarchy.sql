@@ -15,4 +15,5 @@ select
 from {{ ref('fact_sales') }} f
 join {{ ref('dim_article') }} a using (article_key)
 group by rollup (a.index_group_name, a.section_name, a.department_no)
-order by grouping(a.index_group_name, a.section_name, a.department_no) desc, revenue desc
+order by grouping(a.index_group_name, a.section_name, a.department_no) desc, revenue desc,
+         a.index_group_name, a.section_name, a.department_no  -- ties in rounded revenue: a fixed order

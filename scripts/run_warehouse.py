@@ -3,8 +3,9 @@
 Usage (from the repo root, after scripts/run_silver.py):
     python scripts/run_warehouse.py --lake <lakehouse folder> --duckdb <warehouse file> --out <results folder>
 
-Writes <out>/warehouse_summary.json (table sizes and every dbt test result) and
-<out>/olap/<query>.csv for each analysis in warehouse/analyses/.
+Writes <out>/warehouse_summary.json (table sizes and every dbt test result),
+<out>/olap/<query>.csv for each analysis in warehouse/analyses/, and the Tableau extracts
+(analyses named tableau_*) to <out>/tableau/.
 """
 
 import argparse
@@ -56,12 +57,12 @@ def main() -> None:
                "dbt": {"passed": sum(r["status"] in ("pass", "success") for r in results),
                        "warned": sum(r["status"] == "warn" for r in results),
                        "failed": sum(r["status"] in ("fail", "error") for r in results), "results": results}}
-    olap_dir = args.out / "olap"
-    olap_dir.mkdir(parents=True, exist_ok=True)
     start = time.time()
     for sql_file in sorted((WAREHOUSE / "target/compiled/retailpulse/analyses").glob("*.sql")):
         df = con.execute(sql_file.read_text()).df()
-        df.to_csv(olap_dir / f"{sql_file.stem}.csv", index=False)
+        folder = args.out / ("tableau" if sql_file.stem.startswith("tableau_") else "olap")  # dashboard extracts apart
+        folder.mkdir(parents=True, exist_ok=True)
+        df.to_csv(folder / f"{sql_file.stem}.csv", index=False)
         print(f"\n== {sql_file.stem} ({len(df)} rows)\n{df.head(12).to_string(index=False)}")
     seconds["olap"] = round(time.time() - start, 1)
     summary["seconds"] = seconds
