@@ -52,7 +52,8 @@ def test_run_mining_writes_the_rules_and_passes_the_cross_check(spark, tmp_path)
     assert run["windows"]["recommender_final"]["start"] == "2019-09-25"
     summary = json.loads((out / "rules" / "rules.json").read_text())
     assert summary["baskets"]["baskets"] == 30 and summary["itemsets_by_size"] == {"1": 2, "2": 1}
-    assert summary["rules"] == 2 and len(summary["top_by_lift"]) == 1   # Bra -> Vest top and back: one item set
+    assert summary["rules"] == 2 and len(summary["top_pairs_by_lift"]) == 1   # Bra -> Vest top and back: one pair
+    assert summary["top_longer_by_improvement"] == [] and summary["rules_with_min_improvement_by_size"] == {}
     assert summary["cross_check"]["pairs_equal"] == 1 and summary["cross_check"]["baskets_equal"]
     assert summary["stability"]["rules_year1"] == 1 and summary["stability"]["still_frequent_in_year2"] == 1   # one pair, once
     for name in ("rules.csv", "itemsets.csv", "stability.csv", "cross_check.csv"):

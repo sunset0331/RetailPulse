@@ -7,8 +7,9 @@ Each step writes to <out>/<step>/; <out>/mining.json records the time split, the
 run and their seconds.
 
   rules  FP-Growth basket rules: rules.json (summary and highlights), rules.csv (every
-         rule), itemsets.csv, stability.csv (year one's rules measured on year two),
-         cross_check.csv (pair counts against Phase 1's MapReduce)
+         rule, with its improvement over its shorter rules), itemsets.csv, stability.csv
+         (year one's rules measured on year two), cross_check.csv (pair counts against
+         Phase 1's MapReduce)
 """
 
 import argparse
@@ -24,13 +25,14 @@ from retailpulse import rules, split  # noqa: E402
 from retailpulse.spark import session  # noqa: E402
 
 HIGHLIGHT_SUPPORT = 0.002   # highlights skip rules in fewer than 0.2 % of baskets (all are in rules.csv)
+NOT_SHOWN = {"Unknown"}     # H&M's own catch-all product type: counted, but a rule about it says nothing
 
 
 def _records(df, columns):
     out = df[columns].copy()
-    for c in ("support", "confidence", "lift", "support_year1", "support_year2", "lift_year1", "lift_year2"):
+    for c in ("support", "confidence", "lift", "best_shorter_confidence", "improvement"):
         if c in out:
-            out[c] = out[c].round(5 if c.startswith("support") else 4)
+            out[c] = out[c].round(5 if c == "support" else 4)
     return out.to_dict("records")
 
 
@@ -39,6 +41,7 @@ def rules_step(spark, tx, articles, out: Path, phase1: Path) -> dict:
     basket_profile = rules.profile(b)
     sets, found, n = rules.mine(b)
     b.unpersist()
+    found = found.join(rules.improvement(found, sets, n))
     check = rules.cross_check(sets, n, phase1)
 
     # the full-data rules are written before the slower year-on-year check, so a failure there keeps them
@@ -54,24 +57,42 @@ def rules_step(spark, tx, articles, out: Path, phase1: Path) -> dict:
 
     stab_summary, stab = rules.stability(tx, articles)
     rules.flat(stab).to_csv(out / "stability.csv", index=False)
+    summary = summarise(found, sets, basket_profile, check, stab_summary)
+    (out / "rules.json").write_text(json.dumps(summary, indent=2, default=str))
+    return summary
 
-    shown = rules.flat(rules.distinct_sets(found[found.support >= HIGHLIGHT_SUPPORT]))
-    pairs = shown[shown["size"] == 2]
+
+def summarise(found, sets, basket_profile: dict, check, stab_summary: dict) -> dict:
+    """The rules step's summary and highlights, from the mined tables (no Spark)."""
+    import pandas as pd
+
+    named = pd.Series([not (set(a) | {c}) & NOT_SHOWN for a, c in zip(found.antecedent, found.consequent)],
+                      index=found.index, dtype=bool)
+    candidates = found[(found.support >= HIGHLIGHT_SUPPORT) & named]
+    pairs = rules.flat(rules.distinct_sets(candidates[candidates["size"] == 2]))
+    longer = rules.flat(rules.distinct_sets(candidates[candidates["size"] > 2], by="improvement")
+                        .sort_values("improvement", ascending=False))
     cols = ["rule", "baskets", "support", "confidence", "lift"]
+    gains = found["improvement"] >= rules.MIN_IMPROVEMENT
     summary = {
         "level": rules.LEVEL, "min_support": rules.MIN_SUPPORT, "min_confidence": rules.MIN_CONFIDENCE,
         "baskets": basket_profile,
         "itemsets_by_size": {str(k): int(v) for k, v in sets["size"].value_counts().sort_index().items()},
         "rules": len(found),
         "rules_by_size": {str(k): int(v) for k, v in found["size"].value_counts().sort_index().items()},
-        "highlight_min_support": HIGHLIGHT_SUPPORT,
-        "top_by_lift": _records(shown.head(15), cols),
-        "top_three_item_by_lift": _records(shown[shown["size"] == 3].head(10), cols),
+        "min_improvement": rules.MIN_IMPROVEMENT,
+        "rules_with_min_improvement_by_size": {str(k): int(v) for k, v in
+                                               found[gains]["size"].value_counts().sort_index().items()},
+        "share_of_longer_rules_with_min_improvement": round(float(gains[found["size"] > 2].mean()), 4)
+                                                      if (found["size"] > 2).any() else None,
+        "highlight_min_support": HIGHLIGHT_SUPPORT, "highlights_leave_out": sorted(NOT_SHOWN),
+        "top_pairs_by_lift": _records(pairs.head(15), cols),
+        "top_longer_by_improvement": _records(longer.head(15), cols + ["best_shorter_rule", "best_shorter_confidence",
+                                                                      "improvement"]),
         "lowest_lift_pairs": _records(pairs.sort_values("lift").head(10), cols),
         "cross_check": check,
         "stability": stab_summary,
     }
-    (out / "rules.json").write_text(json.dumps(summary, indent=2, default=str))
     return summary
 
 
