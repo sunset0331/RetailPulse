@@ -44,12 +44,25 @@ def tables(tmp_path):
         "skew_and_salting": {"without_salt": {"max_over_median": 1.19}, "with_salt": {"max_over_median": 1.04}},
         "delta_optimize_zorder": {"files_before": 400, "files_after": 25}}))
     charts.CONCEPTS_DIR = concepts
+    rules = tmp_path / "mining" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "rules.json").write_text(json.dumps({
+        "baskets": {"baskets": 9080179}, "highlight_min_support": 0.002,
+        "top_longer_by_improvement": [
+            {"rule": "Blazer + Shirt -> Trousers", "confidence": 0.54, "best_shorter_rule": "Blazer -> Trousers",
+             "best_shorter_confidence": 0.37, "improvement": 0.17},
+            {"rule": "Boots + Trousers -> Sweater", "confidence": 0.44, "best_shorter_rule": "Boots -> Sweater",
+             "best_shorter_confidence": 0.26, "improvement": 0.18}],
+        "stability": {"rules_year1": 5, "still_frequent_in_year2": 4, "lift_rank_correlation": 0.9}}))
+    pd.DataFrame({"rule": list("abcde"), "lift_year1": [12.1, 6.2, 1.3, 0.8, 1.1],
+                  "lift_year2": [11.0, 5.0, 1.2, 0.9, None]}).to_csv(rules / "stability.csv", index=False)
+    charts.MINING_DIR = tmp_path / "mining"
     return d
 
 
 def test_every_chart_draws(tables, tmp_path):
     written = charts.draw_all(tables, tmp_path / "charts")
-    assert set(written) == set(charts.CHARTS) and len(written) == 8
+    assert set(written) == set(charts.CHARTS) and len(written) == 9
     for name, path in written.items():
         assert path is not None and path.stat().st_size > 10_000, name
 
@@ -57,6 +70,6 @@ def test_every_chart_draws(tables, tmp_path):
 def test_charts_without_enough_data_are_skipped(tables, tmp_path):
     pd.DataFrame(columns=["index_group_name", "revenue_oct18_sep19", "revenue_oct19_sep20", "growth"]).to_csv(
         tables / "business_yoy_index_group.csv", index=False)
-    charts.CONCEPTS_DIR = tmp_path / "nowhere"
-    out = charts.draw_all(tables, tmp_path / "charts", ["yoy_growth", "bought_together", "spark_concepts"])
-    assert out == {"yoy_growth": None, "bought_together": None, "spark_concepts": None}
+    charts.CONCEPTS_DIR = charts.MINING_DIR = tmp_path / "nowhere"
+    out = charts.draw_all(tables, tmp_path / "charts", ["yoy_growth", "bought_together", "spark_concepts", "basket_rules"])
+    assert out == {"yoy_growth": None, "bought_together": None, "spark_concepts": None, "basket_rules": None}

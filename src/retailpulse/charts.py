@@ -26,6 +26,7 @@ INK, INK_2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 
 CHARTS: Dict[str, Callable] = {}
 CONCEPTS_DIR = Path(__file__).resolve().parents[2] / "outputs" / "concepts"   # Spark and Delta experiment results
+MINING_DIR = Path(__file__).resolve().parents[2] / "outputs" / "mining"       # Phase 2 results, one folder per step
 
 
 def chart(fn: Callable) -> Callable:
@@ -297,3 +298,75 @@ def spark_concepts(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "spark_concepts.png", dpi=160)
     plt.close(fig)
     return out / "spark_concepts.png"
+
+
+@chart
+def basket_rules(tables: Path, out: Path) -> Optional[Path]:
+    """What a third item adds to a rule (improvement), and year one's rules measured again on year two."""
+    import json
+
+    import numpy as np
+    import pandas as pd
+
+    summary_path, stab_path = MINING_DIR / "rules" / "rules.json", MINING_DIR / "rules" / "stability.csv"
+    if not (summary_path.exists() and stab_path.exists()):
+        return None
+    summary = json.loads(summary_path.read_text())
+    top = pd.DataFrame(summary.get("top_longer_by_improvement", [])).head(10).iloc[::-1]
+    stab = pd.read_csv(stab_path).dropna(subset=["lift_year2"])
+    if len(top) < 2 or len(stab) < 3:
+        return None
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 5), gridspec_kw={"width_ratios": [3, 2]})
+
+    y = np.arange(len(top))
+    a.hlines(y, 100 * top.best_shorter_confidence, 100 * top.confidence, color=AXIS, linewidth=2, zorder=1)
+    a.scatter(100 * top.best_shorter_confidence, y, s=48, color="white", edgecolors=INK_2, linewidths=1.5, zorder=2,
+              label="best shorter rule")
+    a.scatter(100 * top.confidence, y, s=48, color=SLOT[0], edgecolors="white", linewidths=1, zorder=3,
+              label="with both items")
+    for yi, (conf, gain, shorter) in enumerate(zip(top.confidence, top.improvement, top.best_shorter_rule)):
+        a.text(100 * conf + 1.2, yi, f"+{100 * gain:.0f} pts over {shorter.split(' -> ')[0]} alone", va="center",
+               color=INK_2, fontsize=7.5)
+    a.set_yticks(y, [r.replace(" -> ", " \u2192 ") for r in top.rule])
+    a.set_xlim(0, 100 * top.confidence.max() * 1.6)
+    a.set_xlabel("Confidence: % of baskets with the left side that also hold the right side")
+    a.set_title("Where a second item changes the prediction (FP-Growth)")
+    a.legend(loc="lower right", fontsize=8)
+    a.grid(axis="y", visible=False)
+
+    same = (stab.lift_year1 > 1) == (stab.lift_year2 > 1)
+    for mask, colour, name in ((same, UP, "same side of 1 both years"), (~same, DOWN, "crossed 1")):
+        b.scatter(stab.lift_year1[mask], stab.lift_year2[mask], s=36, color=colour, alpha=0.55,
+                  edgecolors="white", linewidths=0.6, label=f"{name} ({int(mask.sum()):,})")
+    lo = float(np.nanmin([stab.lift_year1.min(), stab.lift_year2.min()])) * 0.8
+    hi = float(np.nanmax([stab.lift_year1.max(), stab.lift_year2.max()])) * 1.25
+    b.plot([lo, hi], [lo, hi], color=AXIS, linewidth=1, zorder=0)
+    b.axhline(1, color=AXIS, linewidth=0.8, zorder=0)
+    b.axvline(1, color=AXIS, linewidth=0.8, zorder=0)
+    from matplotlib.ticker import NullFormatter
+
+    ticks = [t for t in (0.2, 0.3, 0.5, 1, 2, 3, 5, 10, 20) if lo <= t <= hi]
+    b.set_xscale("log")
+    b.set_yscale("log")
+    for axis in (b.xaxis, b.yaxis):
+        axis.set_ticks(ticks, [f"{t:g}" for t in ticks])
+        axis.set_minor_formatter(NullFormatter())
+    b.set_xlim(lo, hi)
+    b.set_ylim(lo, hi)
+    b.set_xlabel("Lift in the first year")
+    b.set_ylabel("Lift in the second year")
+    b.set_title("Do year one's rules hold in year two?")
+    b.legend(loc="upper left", fontsize=8)
+
+    s = summary["stability"]
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.text(0.01, 0.01,
+             f"Baskets: one customer's purchases on one day ({summary['baskets']['baskets']:,}), items are product types. "
+             f"Left: rules in at least {100 * summary['highlight_min_support']:.1f} % of baskets, ranked by improvement "
+             f"(confidence minus the best shorter rule's).\nRight: each pair once; {s['still_frequent_in_year2']:,} of "
+             f"{s['rules_year1']:,} first-year rules were still frequent in the second year, rank correlation of lift "
+             f"{s['lift_rank_correlation']:.2f}. The diagonal is \"no change\".", color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "basket_rules.png", dpi=160)
+    plt.close(fig)
+    return out / "basket_rules.png"
