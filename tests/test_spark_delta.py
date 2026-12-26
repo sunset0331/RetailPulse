@@ -27,3 +27,20 @@ def test_delta_rejects_a_mismatched_schema(spark, tmp_path):
     spark.createDataFrame([(1,)], "x INT").write.format("delta").save(path)
     with pytest.raises(Exception):
         spark.createDataFrame([("a",)], "y STRING").write.format("delta").mode("append").save(path)
+
+
+def test_duckdb_reads_the_delta_log_not_stale_files(spark, tmp_path):
+    """Why the warehouse reads silver with delta_scan: an overwrite leaves the old Parquet files
+    on disk, and only the transaction log says which files are current."""
+    import duckdb
+
+    path = str(tmp_path / "t")
+    spark.createDataFrame([(1, "a"), (2, "b")], "id INT, v STRING").write.format("delta").save(path)
+    spark.createDataFrame([(3, "c")], "id INT, v STRING").write.format("delta").mode("overwrite").save(path)
+
+    con = duckdb.connect()
+    con.execute("INSTALL delta; LOAD delta;")
+    current = con.execute(f"SELECT id FROM delta_scan('{path}') ORDER BY id").fetchall()
+    every_file = con.execute(f"SELECT id FROM read_parquet('{path}/*.parquet') ORDER BY id").fetchall()
+    assert current == [(3,)]
+    assert every_file == [(1,), (2,), (3,)]  # the replaced rows are still on disk
