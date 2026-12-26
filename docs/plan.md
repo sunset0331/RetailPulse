@@ -77,5 +77,21 @@ CSV ──► bronze (Delta) ──► silver (Delta) ──► gold (Delta)    
      - RFM became a dbt model.
      - Z-ordering is reported as giving no speed-up at this size.
    - **Open:** publishing the dashboard on Tableau Public (the user's step, with `docs/tableau_guide.md`).
-2. **Mining: next.** Association rules, segments, the repeat-purchase classifier, the recommender with MAP@12, the forecast, text similarity and anomaly detection.
+2. **Mining: in progress** (agreed 2026-12-26). One Kaggle CPU kernel, `retailpulse-mining`, rebuilds bronze and silver from the CSVs and then mines, so every result traces to one commit. The Mac only runs unit tests on hand-built data where the answer is known.
+   - **One time split for everything.** The data ends on Tuesday 22 September 2020. No model sees the period it is scored on:
+
+     | Use | Learns from | Scored on |
+     |---|---|---|
+     | Recommender, tuning | before 9 Sep | 9 to 15 Sep |
+     | Recommender, final score | before 16 Sep | 16 to 22 Sep, scored once, never tuned on |
+     | Repeat-purchase classifier, training | history before 29 Jul | bought from 29 Jul to 25 Aug? |
+     | Repeat-purchase classifier, test | history before 26 Aug | bought from 26 Aug to 22 Sep? |
+     | Forecast | each origin sees only its past | the next 1 to 4 weeks, over the last 12 weeks |
+
+   - **Part 1, basket rules:** FP-Growth on the customer-day baskets at product-type level, with support, confidence, lift and 3-item sets. Two checks: its pair counts must equal Phase 1's MapReduce counts exactly, and rules mined on the first year are measured again on the second.
+   - **Part 2, segments and repeat purchase:** one point-in-time feature builder (features as of a date, from purchases before it, with a test that later purchases change nothing). K-means segments chosen by silhouette and compared with the dbt RFM segments. A will-they-buy-again-in-4-weeks classifier (logistic regression and gradient-boosted trees) against a recency-only rule, scored with ROC-AUC, PR-AUC, calibration and top-decile lift.
+   - **Part 3, recommender:** popularity, the customer's recent items, items bought together with them, ALS on implicit feedback, and TF-IDF similar items (with LSH), each alone and blended, scored with MAP@12 and split by new, lapsed and active customers.
+   - **Part 4, forecast and anomalies:** Spark condenses the lines into weekly department series; pandas and scikit-learn model them, because the result is small. Gradient boosting with lags against naive and seasonal naive, with WAPE and MASE per horizon. Robust z-scores (median and MAD) flag unusual weeks, checked against the calendar; unexplained ones are labelled so.
+   - **Part 5, docs:** `docs/mining.md`, the README section with charts, and this plan.
+   - **Left out on purpose:** a learning-to-rank model (the competition winners' approach; it would double Part 3) and product images (they need a GPU).
 3. **Streaming and orchestration.** Kafka replay, Structured Streaming, Redis serving, and the Airflow DAG.
