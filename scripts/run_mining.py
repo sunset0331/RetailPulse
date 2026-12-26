@@ -40,17 +40,20 @@ def rules_step(spark, tx, articles, out: Path, phase1: Path) -> dict:
     sets, found, n = rules.mine(b)
     b.unpersist()
     check = rules.cross_check(sets, n, phase1)
-    stab_summary, stab = rules.stability(tx, articles)
 
+    # the full-data rules are written before the slower year-on-year check, so a failure there keeps them
     out.mkdir(parents=True, exist_ok=True)
     rules.flat(found).to_csv(out / "rules.csv", index=False)
     sets.assign(items=sets["items"].map(" + ".join), support=(sets["freq"] / n).round(6)).to_csv(
         out / "itemsets.csv", index=False)
-    rules.flat(stab).to_csv(out / "stability.csv", index=False)
     if check:
         import pandas as pd
 
         pd.DataFrame(check.pop("pairs")).to_csv(out / "cross_check.csv", index=False)
+    print(f"rules: {len(found)} rules from {n} baskets; cross-check {json.dumps(check)}", flush=True)
+
+    stab_summary, stab = rules.stability(tx, articles)
+    rules.flat(stab).to_csv(out / "stability.csv", index=False)
 
     shown = rules.flat(rules.distinct_sets(found[found.support >= HIGHLIGHT_SUPPORT]))
     pairs = shown[shown["size"] == 2]
