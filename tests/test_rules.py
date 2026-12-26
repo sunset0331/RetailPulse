@@ -88,15 +88,26 @@ def test_cross_check_reads_phase1_results(spark, tmp_path):
 
 def test_rules_from_year_one_are_measured_on_year_two(spark):
     y1, y2 = date(2019, 1, 1), date(2020, 1, 2)   # the cut is 365 days after the first day
-    year1 = [["a", "b"]] * 4 + [["c", "d"]] * 2 + [["a"]] * 2 + [["e"]] * 2
-    year2 = [["a", "b"]] * 3 + [["c"]] * 3 + [["d"]] * 2 + [["e"]] * 2
+    year1 = [["a", "b"]] * 4 + [["c", "d"]] * 2 + [["a"]] * 2 + [["e", "f"]] * 2 + [["g", "h"]] * 2
+    year2 = [["a", "b"]] * 3 + [["c"]] * 3 + [["d"]] + [["e", "f"]] * 2 + [["g", "h"]] * 2 + [["e"]]
     tx, articles = _frames(spark, [(y1, b) for b in year1] + [(y2, b) for b in year2])
-    summary, table = rules.stability(tx, articles, min_support=0.2, min_confidence=0.05)
-    assert (summary["year1_baskets"], summary["year2_baskets"], summary["rules_year1"]) == (10, 10, 4)
-    assert summary["still_frequent_in_year2"] == 2 and summary["share_lift_same_side_of_1"] == 1.0
-    ab = _rule(table, ("a",), "b")
-    assert ab["lift_year1"] == pytest.approx((4 / 6) / (4 / 10)) and ab["lift_year2"] == pytest.approx(1 / (3 / 10))
-    assert pd.isna(_rule(table, ("c",), "d")["lift_year2"])   # c and d never share a basket in year 2
+    summary, table = rules.stability(tx, articles, min_support=0.15, min_confidence=0.05)
+    # each pair once, as its more confident rule: b -> a (b always comes with a), c-d, e-f, g-h
+    assert (summary["year1_baskets"], summary["year2_baskets"], summary["rules_year1"]) == (12, 12, 4)
+    assert summary["still_frequent_in_year2"] == 3 and summary["share_lift_same_side_of_1"] == 1.0
+    # lifts: year one a-b 2, e-f 6, g-h 6 (exact ties); year two 4, 4, 6. Ranks (1, 2.5, 2.5) and (1.5, 1.5, 3)
+    assert summary["lift_rank_correlation"] == pytest.approx(0.5)
+    ba = _rule(table, ("b",), "a")
+    assert ba["lift_year1"] == pytest.approx(2.0) and ba["lift_year2"] == pytest.approx(4.0)
+    assert table["lift_year2"].isna().sum() == 1   # c and d never share a basket in year two
+
+
+def test_rank_correlation_is_spearman():
+    x, y = pd.Series([1.0, 2.0, 3.0, 4.0]), pd.Series([10.0, 30.0, 20.0, 40.0])
+    assert rules.rank_correlation(x, y) == pytest.approx(1 - 6 * 2 / (4 * (16 - 1)))   # 1 - 6 sum(d^2) / n(n^2 - 1)
+    assert rules.rank_correlation(x, -y) == pytest.approx(-0.8)
+    tied = pd.Series([0.1 + 0.2, 0.3, 1.0])   # 0.30000000000000004 and 0.3: one value, so one shared rank
+    assert rules.rank_correlation(tied, pd.Series([2.0, 1.0, 3.0])) == pytest.approx(0.8660254, abs=1e-6)
 
 
 def test_distinct_sets_keeps_one_direction_per_pair():
@@ -105,3 +116,7 @@ def test_distinct_sets_keeps_one_direction_per_pair():
     out = rules.distinct_sets(found)
     assert list(zip(out.antecedent, out.consequent)) == [(("a", "b"), "c"), (("b",), "a")]
     assert rules.flat(out)["rule"].tolist() == ["a + b -> c", "b -> a"]
+    triples = pd.DataFrame({"antecedent": [("a", "b"), ("a", "c"), ("a",), ("b",)], "consequent": ["c", "b", "b", "a"],
+                            "confidence": [0.5, 0.3, 0.4, 0.9], "lift": [3.0, 2.5, 2.0, 2.0]})
+    kept = rules.distinct_sets(triples, pairs_only=True)
+    assert rules.flat(kept)["rule"].tolist() == ["a + b -> c", "a + c -> b", "b -> a"]   # the pair merges, the set does not

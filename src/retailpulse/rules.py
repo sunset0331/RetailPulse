@@ -143,7 +143,10 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
               level: str = LEVEL) -> Tuple[Dict, "object"]:
     """Mine rules on the first year, then measure the same rules on the rest of the data.
 
-    A basket is one day, so splitting on a date never cuts a basket in two.
+    A basket is one day, so splitting on a date never cuts a basket in two. A pair's two
+    rules (A->B, B->A) always share a lift, so each pair is kept once, in its more confident
+    direction; counting both would weigh every pair twice. Larger item sets keep every rule,
+    since {A,B}->C and {A,C}->B have different lifts.
     """
     from pyspark.sql import functions as F
 
@@ -152,6 +155,7 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
     early = baskets(tx.where(F.col("purchase_date") < F.lit(cut)), articles, level)
     late = baskets(tx.where(F.col("purchase_date") >= F.lit(cut)), articles, level)
     _, rules1, n1 = mine(early, min_support, min_confidence)
+    rules1 = distinct_sets(rules1, pairs_only=True).reset_index(drop=True)
     sets2, _, n2 = mine(late, min_support, min_confidence)
     again = measure(rules1, sets2, n2)
     table = rules1[["antecedent", "consequent", "size", "support", "confidence", "lift"]].rename(
@@ -164,7 +168,7 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
         "rules_year1": len(table), "still_frequent_in_year2": len(found),
         "share_still_frequent": round(len(found) / len(table), 4) if len(table) else None,
         "share_lift_same_side_of_1": round(float(same_side), 4) if len(found) else None,
-        "lift_rank_correlation": round(float(found.lift_year1.corr(found.lift_year2, method="spearman")), 4)
+        "lift_rank_correlation": round(rank_correlation(found.lift_year1, found.lift_year2), 4)
                                  if len(found) > 2 else None,
         "median_abs_lift_change": round(float((found.lift_year2 - found.lift_year1).abs().median()), 4)
                                   if len(found) else None,
@@ -172,11 +176,27 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
     return summary, table
 
 
-def distinct_sets(rules):
-    """One rule per item set: pair rules A->B and B->A share a lift, so keep the more confident."""
-    keyed = rules.assign(itemset=[tuple(sorted(a + (c,))) for a, c in zip(rules.antecedent, rules.consequent)])
-    best = keyed.sort_values("confidence", ascending=False).drop_duplicates("itemset")
-    return best.drop(columns="itemset").sort_values("lift", ascending=False)
+def rank_correlation(x, y, decimals: int = 9) -> float:
+    """Spearman's rank correlation: Pearson's correlation of the ranks (ties share the mean rank).
+
+    pandas' method="spearman" needs scipy; this is the same number without it. Values are
+    rounded first, so lifts equal in exact arithmetic but apart in the last floating-point
+    digit tie, as they should.
+    """
+    return float(x.round(decimals).rank().corr(y.round(decimals).rank()))
+
+
+def distinct_sets(rules, pairs_only: bool = False):
+    """One rule per item set, the most confident (ties broken by the rule's text).
+
+    A pair's rules A->B and B->A share a lift by definition. With pairs_only, only pairs are
+    merged and larger sets keep every rule, since their rules' lifts differ.
+    """
+    sets = [tuple(sorted(a + (c,))) for a, c in zip(rules.antecedent, rules.consequent)]
+    keys = [s if len(s) == 2 or not pairs_only else (a, c) for s, a, c in zip(sets, rules.antecedent, rules.consequent)]
+    keyed = rules.assign(_key=keys, _label=[label(a, c) for a, c in zip(rules.antecedent, rules.consequent)])
+    best = keyed.sort_values(["confidence", "_label"], ascending=[False, True]).drop_duplicates("_key")
+    return best.sort_values(["lift", "_label"], ascending=[False, True]).drop(columns=["_key", "_label"])
 
 
 def label(antecedent: Iterable[str], consequent: str) -> str:

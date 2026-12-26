@@ -54,7 +54,7 @@ def test_run_mining_writes_the_rules_and_passes_the_cross_check(spark, tmp_path)
     assert summary["baskets"]["baskets"] == 30 and summary["itemsets_by_size"] == {"1": 2, "2": 1}
     assert summary["rules"] == 2 and len(summary["top_by_lift"]) == 1   # Bra -> Vest top and back: one item set
     assert summary["cross_check"]["pairs_equal"] == 1 and summary["cross_check"]["baskets_equal"]
-    assert summary["stability"]["rules_year1"] == 2 and summary["stability"]["still_frequent_in_year2"] == 2
+    assert summary["stability"]["rules_year1"] == 1 and summary["stability"]["still_frequent_in_year2"] == 1   # one pair, once
     for name in ("rules.csv", "itemsets.csv", "stability.csv", "cross_check.csv"):
         assert (out / "rules" / name).stat().st_size > 0, name
     assert sorted(pd.read_csv(out / "rules" / "rules.csv")["rule"]) == ["Bra -> Vest top", "Vest top -> Bra"]
