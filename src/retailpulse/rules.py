@@ -197,7 +197,15 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
         columns={"support": "support_year1", "confidence": "confidence_year1", "lift": "lift_year1"})
     table["support_year2"], table["confidence_year2"], table["lift_year2"] = again["support"], again["confidence"], again["lift"]
     found = table.dropna(subset=["lift_year2"])
-    same_side = ((found.lift_year1 > 1) == (found.lift_year2 > 1)).mean() if len(found) else float("nan")
+    flipped = found[(found.lift_year1 > 1) != (found.lift_year2 > 1)]
+    same_side = 1 - len(flipped) / len(found) if len(found) else float("nan")
+    edges = [min_support * k for k in (1, 1.5, 2, 5)] + [1.0]
+    bands = {}
+    for lo, hi in zip(edges, edges[1:]):
+        part = table[(table.support_year1 >= lo) & (table.support_year1 < hi)]
+        name = f">= {100 * lo:g} %" if hi == 1.0 else f"{100 * lo:g}-{100 * hi:g} %"
+        bands[name] = {"rules": len(part), "share_still_frequent": round(float(part.lift_year2.notna().mean()), 4)
+                       if len(part) else None}
     summary = {
         "cut": str(cut), "year1_baskets": n1, "year2_baskets": n2,
         "rules_year1": len(table), "still_frequent_in_year2": len(found),
@@ -207,6 +215,10 @@ def stability(tx, articles, min_support: float = MIN_SUPPORT, min_confidence: fl
                                  if len(found) > 2 else None,
         "median_abs_lift_change": round(float((found.lift_year2 - found.lift_year1).abs().median()), 4)
                                   if len(found) else None,
+        "still_frequent_by_year1_support": bands,
+        "crossed_1": len(flipped),
+        "crossed_1_max_distance_from_1_in_year1": round(float((flipped.lift_year1 - 1).abs().max()), 4)
+                                                  if len(flipped) else None,
     }
     return summary, table
 

@@ -115,6 +115,10 @@ def test_rules_from_year_one_are_measured_on_year_two(spark):
     ba = _rule(table, ("b",), "a")
     assert ba["lift_year1"] == pytest.approx(2.0) and ba["lift_year2"] == pytest.approx(4.0)
     assert table["lift_year2"].isna().sum() == 1   # c and d never share a basket in year two
+    # year-one support: b -> a 4/12, the three others 2/12; bands start at the 0.15 floor
+    assert summary["still_frequent_by_year1_support"]["15-22.5 %"] == {"rules": 3, "share_still_frequent": 0.6667}
+    assert summary["still_frequent_by_year1_support"]["30-75 %"] == {"rules": 1, "share_still_frequent": 1.0}
+    assert summary["crossed_1"] == 0 and summary["crossed_1_max_distance_from_1_in_year1"] is None
 
 
 def test_rank_correlation_is_spearman():
