@@ -52,6 +52,51 @@ Z-ordering did not speed up a lookup at this size, which is also a result (see [
 
 More charts: [channel by age band](outputs/charts/channel_by_age.png), [cohort retention](outputs/charts/cohort_retention.png), [RFM segments](outputs/charts/rfm_segments.png), [year-over-year growth](outputs/charts/yoy_growth.png), [product types bought together](outputs/charts/bought_together.png).
 
+## Architecture
+
+```mermaid
+flowchart LR
+  raw["Kaggle CSVs<br/><small>3.5 GB</small>"] --> bronze["bronze<br/><small>Delta, raw strings</small>"]
+  bronze --> silver["silver<br/><small>Delta, cleaned</small>"]
+  silver -- "delta_scan" --> marts["star schema<br/><small>dbt on DuckDB</small>"]
+  marts --> analyses["OLAP, business,<br/>Tableau extracts"] --> charts["charts,<br/>dashboard"]
+```
+
+Spark cleans the data before it reaches the warehouse (**ETL**). dbt models it inside the warehouse (**ELT**), reading the silver Delta tables in place through their transaction log.
+
+More detail:
+- [`docs/architecture.md`](docs/architecture.md): the layers, why each step sits where it does, the design decisions and their trade-offs.
+- [`docs/lineage.md`](docs/lineage.md): the warehouse lineage generated from dbt's manifest.
+
+## Every concept, and where it is
+
+| Concept | In this project | Code |
+|---|---|---|
+| Lakehouse layers | bronze (raw strings, lineage columns, month partitions) and silver (typed, cleaned) as Delta tables | [`bronze.py`](src/retailpulse/bronze.py), [`silver.py`](src/retailpulse/silver.py) |
+| Data profiling | every cleaning rule comes from measuring the real files first | [`profile.py`](src/retailpulse/profile.py), [results](outputs/bronze/bronze_profile.json) |
+| ETL and ELT | Spark transforms before the warehouse; dbt transforms inside it | [architecture](docs/architecture.md#etl-and-elt-here) |
+| Kimball star schema | `fact_sales` at purchase-line grain; date (role-playing, retail week), customer, article (hierarchy) and channel dimensions; surrogate keys; unknown members | [`warehouse/models/marts/`](warehouse/models/marts/) |
+| Slowly changing dimension, type 2 | a dbt snapshot of customer attributes; a test records a simulated change | [`customers_snapshot.yml`](warehouse/snapshots/customers_snapshot.yml) |
+| Data quality | 35 dbt tests (keys, relationships, accepted values, reconciliation with silver, one name per hierarchy code) | [`schema.yml`](warehouse/models/marts/schema.yml), [`warehouse/tests/`](warehouse/tests/) |
+| OLAP | roll-up and drill-down, cube, grouping sets, slice, dice and pivot | [`warehouse/analyses/olap_*`](warehouse/analyses/) |
+| Partition pruning, broadcast joins, skew, AQE, caching | measured, with the plan and files touched recorded | [`concepts.py`](src/retailpulse/concepts.py) |
+| MapReduce | product types bought together, counted with RDD `map` and `reduceByKey` | [`concepts.py`](src/retailpulse/concepts.py) |
+| Delta Lake | idempotent month loads, time travel, history, schema enforcement and evolution, `MERGE`, `OPTIMIZE` with Z-order | [`delta_features.py`](src/retailpulse/delta_features.py) |
+| RFM segmentation | one tested model, with deterministic quintiles | [`customer_rfm.sql`](warehouse/models/marts/customer_rfm.sql) |
+| Visualisation | eight charts in a validated palette; a Tableau Public dashboard guide | [`charts.py`](src/retailpulse/charts.py), [`tableau_guide.md`](docs/tableau_guide.md) |
+
+## Data quality
+
+- **Reconciliation:**
+  - the silver lines' units add up to the bronze row count;
+  - lines, units and revenue in `fact_sales` match silver exactly (a dbt test).
+- **Every hierarchy code carries one name,** while names may repeat across codes, as they do in H&M's data.
+- **No fact row falls back to an unknown member;** a warning test watches for it.
+- **Reproducibility:**
+  - every result records the commit that produced it;
+  - RFM quintiles give tied customers one score;
+  - outputs are sorted with tie-breakers.
+
 ## Data
 
 [H&M Personalized Fashion Recommendations](https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations), Kaggle, 2022.
