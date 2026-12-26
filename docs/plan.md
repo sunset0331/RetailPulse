@@ -68,11 +68,14 @@ CSV ──► bronze (Delta) ──► silver (Delta) ──► gold (Delta)    
 
 ## Phases (each one finished on its own)
 
-1. **Lakehouse and warehouse.** Ingestion to bronze, silver and gold with Spark and Delta, the dbt star schema, tests, SCD2, OLAP, the business analysis, and Tableau extracts with a build guide.
-2. **Mining.** Association rules, segments, the repeat-purchase classifier, the recommender with MAP@12, the forecast, text similarity and anomaly detection.
+1. **Lakehouse and warehouse: done** (PRs #1 to #5, December 2026).
+   - **Lakehouse and warehouse:** bronze and silver with Spark and Delta, the dbt star schema with 35 tests, SCD2 on fixtures, OLAP, five business analyses.
+   - **Experiments:** the Spark and Delta experiments and the MapReduce co-occurrence.
+   - **Output:** eight charts, Tableau extracts with a build guide, the architecture and lineage docs.
+   - **Changes from the plan:**
+     - The gold layer became the dbt star schema in DuckDB, read from silver through `delta_scan`, instead of a third Delta layer.
+     - RFM became a dbt model.
+     - Z-ordering is reported as giving no speed-up at this size.
+   - **Open:** publishing the dashboard on Tableau Public (the user's step, with `docs/tableau_guide.md`).
+2. **Mining: next.** Association rules, segments, the repeat-purchase classifier, the recommender with MAP@12, the forecast, text similarity and anomaly detection.
 3. **Streaming and orchestration.** Kafka replay, Structured Streaming, Redis serving, and the Airflow DAG.
-
-## Open before Phase 1
-
-- Accept the competition rules on Kaggle with the firefox0331 account: kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/rules. Until then, downloads return "You don't have access".
-- Confirm the repo name (RetailPulse) and creating it as a public GitHub repo.
