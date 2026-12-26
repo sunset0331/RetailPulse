@@ -18,6 +18,12 @@ candidates. Both rest on the same fact: every subset of a frequent set is freque
 Apriori property), which is also why a rule's parts can always be looked up among the
 frequent sets (see measure()).
 
+Long rules are often redundant: "bikini top + dress -> swimwear bottom" has a high lift
+only because "bikini top -> swimwear bottom" does. Improvement (Bayardo, Agrawal and
+Gunopulos, 1999) measures what the extra items add: the rule's confidence minus the best
+confidence of any shorter rule with the same right side, the empty left side included
+(its confidence is the right side's own support). See improvement().
+
 Two checks travel with the results:
   - its pair counts must equal Phase 1's MapReduce counts exactly (two independent
     implementations of the same count);
@@ -36,6 +42,7 @@ from typing import Dict, Iterable, Optional, Tuple
 LEVEL = "product_type_name"
 MIN_SUPPORT = 0.001      # 0.1 % of baskets: about 9,000 of H&M's 9.08 million
 MIN_CONFIDENCE = 0.05
+MIN_IMPROVEMENT = 0.05   # a longer rule counts as adding something when it beats its shorter rules by 5 points
 
 
 def baskets(tx, articles, level: str = LEVEL):
@@ -119,6 +126,34 @@ def measure(rules, itemsets, n: int):
     return pd.DataFrame(rows, columns=["support", "confidence", "lift"], index=rules.index)
 
 
+def improvement(rules, itemsets, n: int):
+    """What each rule's left side adds over its shorter versions.
+
+    For A -> c: confidence(A -> c) minus the highest confidence(B -> c) over every proper
+    subset B of A, the empty set included (confidence(() -> c) is c's support). Every subset
+    of a frequent set is frequent, so all the counts needed are in `itemsets`.
+    Returns best_shorter_rule, best_shorter_confidence and improvement, one row per rule.
+    """
+    from itertools import combinations
+
+    import pandas as pd
+
+    freq = dict(zip(itemsets["items"], itemsets["freq"]))
+
+    def confidence(left, c):
+        both = freq[tuple(sorted(left + (c,)))]
+        return both / (freq[tuple(sorted(left))] if left else n)
+
+    rows = []
+    for a, c in zip(rules["antecedent"], rules["consequent"]):
+        a = tuple(a)
+        shorter = [sub for k in range(len(a)) for sub in combinations(a, k)]
+        best = max(shorter, key=lambda sub: confidence(sub, c))
+        best_conf = confidence(best, c)
+        rows.append((label(best, c) if best else f"(any basket) -> {c}", best_conf, confidence(a, c) - best_conf))
+    return pd.DataFrame(rows, columns=["best_shorter_rule", "best_shorter_confidence", "improvement"], index=rules.index)
+
+
 def cross_check(itemsets, n: int, phase1: Path) -> Optional[Dict]:
     """FP-Growth's pair counts against Phase 1's MapReduce counts (outputs/concepts)."""
     pairs_csv, summary = phase1 / "cooccurrence_top_pairs.csv", phase1 / "concepts.json"
@@ -186,8 +221,8 @@ def rank_correlation(x, y, decimals: int = 9) -> float:
     return float(x.round(decimals).rank().corr(y.round(decimals).rank()))
 
 
-def distinct_sets(rules, pairs_only: bool = False):
-    """One rule per item set, the most confident (ties broken by the rule's text).
+def distinct_sets(rules, pairs_only: bool = False, by: str = "confidence"):
+    """One rule per item set, the one highest on `by` (ties broken by the rule's text), sorted by lift.
 
     A pair's rules A->B and B->A share a lift by definition. With pairs_only, only pairs are
     merged and larger sets keep every rule, since their rules' lifts differ.
@@ -195,7 +230,7 @@ def distinct_sets(rules, pairs_only: bool = False):
     sets = [tuple(sorted(a + (c,))) for a, c in zip(rules.antecedent, rules.consequent)]
     keys = [s if len(s) == 2 or not pairs_only else (a, c) for s, a, c in zip(sets, rules.antecedent, rules.consequent)]
     keyed = rules.assign(_key=keys, _label=[label(a, c) for a, c in zip(rules.antecedent, rules.consequent)])
-    best = keyed.sort_values(["confidence", "_label"], ascending=[False, True]).drop_duplicates("_key")
+    best = keyed.sort_values([by, "_label"], ascending=[False, True]).drop_duplicates("_key")
     return best.sort_values(["lift", "_label"], ascending=[False, True]).drop(columns=["_key", "_label"])
 
 

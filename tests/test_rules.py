@@ -50,6 +50,9 @@ def test_numbers_match_a_hand_count(spark):
     r = _rule(found, ("Bikini top",), "Swimwear bottom")
     assert r["baskets"] == 2 and r["support"] == pytest.approx(0.4)
     assert r["confidence"] == pytest.approx(2 / 3) and r["lift"] == pytest.approx((2 / 3) / (3 / 5))
+    gain = rules.improvement(found, sets, n).loc[r.name]
+    assert gain["best_shorter_rule"] == "(any basket) -> Swimwear bottom"
+    assert gain["improvement"] == pytest.approx(2 / 3 - 3 / 5)   # confidence minus the bottom's own support
 
 
 def test_counts_agree_with_phase1_mapreduce_and_rules_with_item_sets(spark):
@@ -73,6 +76,18 @@ def test_counts_agree_with_phase1_mapreduce_and_rules_with_item_sets(spark):
     again = rules.measure(found, sets, n)   # the same numbers from item-set counts alone
     for col in ("support", "confidence", "lift"):
         assert (again[col] - found[col]).abs().max() < 1e-12
+
+
+def test_improvement_is_the_gain_over_the_best_shorter_rule():
+    # baskets: {a,b,c} x2, {a,c}, {b}, {a}; every subset's count, as FP-Growth would give them
+    sets = pd.DataFrame({"items": [("a",), ("b",), ("c",), ("a", "b"), ("a", "c"), ("b", "c"), ("a", "b", "c")],
+                         "freq": [4, 3, 3, 2, 3, 2, 2]})
+    found = pd.DataFrame({"antecedent": [("a", "b"), ("a",), ("c",)], "consequent": ["c", "c", "a"]})
+    out = rules.improvement(found, sets, n=5)
+    # a + b -> c is certain (2/2); its shorter rules: a -> c 3/4, b -> c 2/3, any basket -> c 3/5
+    assert out.loc[0, "best_shorter_rule"] == "a -> c" and out.loc[0, "improvement"] == pytest.approx(1 - 3 / 4)
+    assert out.loc[1, "best_shorter_rule"] == "(any basket) -> c" and out.loc[1, "improvement"] == pytest.approx(3 / 4 - 3 / 5)
+    assert out.loc[2, "best_shorter_confidence"] == pytest.approx(4 / 5) and out.loc[2, "improvement"] == pytest.approx(1 / 5)
 
 
 def test_cross_check_reads_phase1_results(spark, tmp_path):
@@ -120,3 +135,6 @@ def test_distinct_sets_keeps_one_direction_per_pair():
                             "confidence": [0.5, 0.3, 0.4, 0.9], "lift": [3.0, 2.5, 2.0, 2.0]})
     kept = rules.distinct_sets(triples, pairs_only=True)
     assert rules.flat(kept)["rule"].tolist() == ["a + b -> c", "a + c -> b", "b -> a"]   # the pair merges, the set does not
+    by_gain = rules.distinct_sets(triples.assign(improvement=[0.1, 0.3, 0.0, 0.0]), by="improvement")
+    # {a,b,c} keeps its larger gain; the pair's two rules tie at 0, so the text decides (a -> b)
+    assert rules.flat(by_gain)["rule"].tolist() == ["a + c -> b", "a -> b"]
