@@ -104,9 +104,50 @@ More detail:
 - It is never stored in this repository. Accept the rules on Kaggle, then download it with the Kaggle API.
 - Prices are H&M's scaled values, so revenue is relative, not money.
 
-## Run the tests
+## Reproduce
+
+**The full pipeline** runs on a Kaggle CPU kernel (free; the competition data is attached there). To use your own account, set `KAGGLE_OWNER` and change the owner in `kaggle/lakehouse/kernel-metadata.json`:
+
+```bash
+kaggle/package_code.sh                                   # upload the committed code as a private dataset
+kaggle datasets version -p dist/retailpulse-src -m code
+kaggle kernels push -p kaggle/lakehouse                  # bronze, silver, warehouse (STEPS in run.py)
+kaggle kernels output firefox0331/retailpulse-lakehouse -p results/
+```
+
+The steps can also run one by one on any machine with Java 17 or later and enough memory:
+
+```bash
+python scripts/run_bronze.py    --raw <folder with the CSVs> --lake lake --out outputs/bronze
+python scripts/run_silver.py    --lake lake --out outputs/silver
+python scripts/run_warehouse.py --lake lake --duckdb retailpulse.duckdb --out outputs/warehouse
+python scripts/run_concepts.py  --lake lake --out outputs/concepts
+```
+
+**On a laptop:** tests, charts and the lineage diagram.
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest          # local Spark on tiny fixtures; needs Java 17 or later
+.venv/bin/python -m pytest                    # 25 tests: Spark, Delta, dbt and charts on small fixtures
+.venv/bin/python scripts/make_charts.py       # outputs/charts from the committed result tables
+.venv/bin/dbt parse --project-dir warehouse --profiles-dir warehouse && .venv/bin/python scripts/lineage_diagram.py
 ```
+
+## Repository layout
+
+```
+src/retailpulse/   Spark session, bronze, profile, silver, the Spark and Delta experiments, charts
+warehouse/         dbt project: staging views, star schema, customer_rfm, snapshot, tests, analyses
+scripts/           runners for each step, charts and the lineage diagram
+kaggle/            the Kaggle kernel and code packaging
+tests/             pytest suite on fixtures shaped like the real files
+outputs/           committed results: profiles, warehouse tables, experiment results, charts, Tableau extracts
+docs/              plan, architecture, lineage, Tableau guide
+```
+
+## Docs
+
+- [`docs/plan.md`](docs/plan.md): the plan for all three phases.
+- [`docs/architecture.md`](docs/architecture.md): layers, ETL and ELT, design decisions, limits.
+- [`docs/lineage.md`](docs/lineage.md): the warehouse lineage, generated from dbt.
+- [`docs/tableau_guide.md`](docs/tableau_guide.md): building and publishing the dashboard.
