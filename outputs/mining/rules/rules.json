@@ -1,0 +1,413 @@
+{
+  "level": "product_type_name",
+  "min_support": 0.001,
+  "min_confidence": 0.05,
+  "baskets": {
+    "baskets": 9080179,
+    "distinct_items": 130,
+    "mean_items_per_basket": 2.2,
+    "share_single_item": 0.4352,
+    "baskets_by_size": {
+      "1": 3951369,
+      "2": 2441994,
+      "3": 1271000,
+      "4": 658331,
+      "5+": 757485
+    }
+  },
+  "itemsets_by_size": {
+    "1": 68,
+    "2": 399,
+    "3": 525,
+    "4": 219,
+    "5": 14
+  },
+  "rules": 2935,
+  "rules_by_size": {
+    "2": 484,
+    "3": 1505,
+    "4": 876,
+    "5": 70
+  },
+  "min_improvement": 0.05,
+  "rules_with_min_improvement_by_size": {
+    "2": 109,
+    "3": 712,
+    "4": 355,
+    "5": 15
+  },
+  "share_of_longer_rules_with_min_improvement": 0.4415,
+  "highlight_min_support": 0.002,
+  "highlights_leave_out": [
+    "Unknown"
+  ],
+  "top_pairs_by_lift": [
+    {
+      "rule": "Swimwear bottom -> Bikini top",
+      "baskets": 463018,
+      "support": 0.05099,
+      "confidence": 0.7897,
+      "lift": 12.1093
+    },
+    {
+      "rule": "Underwear bottom -> Bra",
+      "baskets": 262678,
+      "support": 0.02893,
+      "confidence": 0.4161,
+      "lift": 4.6866
+    },
+    {
+      "rule": "Swimsuit -> Bikini top",
+      "baskets": 53930,
+      "support": 0.00594,
+      "confidence": 0.2991,
+      "lift": 4.5866
+    },
+    {
+      "rule": "Swimsuit -> Swimwear bottom",
+      "baskets": 53100,
+      "support": 0.00585,
+      "confidence": 0.2945,
+      "lift": 4.561
+    },
+    {
+      "rule": "Underwear Tights -> Leggings/Tights",
+      "baskets": 28956,
+      "support": 0.00319,
+      "confidence": 0.2374,
+      "lift": 4.2159
+    },
+    {
+      "rule": "Jumpsuit/Playsuit -> Shorts",
+      "baskets": 36836,
+      "support": 0.00406,
+      "confidence": 0.2195,
+      "lift": 3.1854
+    },
+    {
+      "rule": "Polo shirt -> T-shirt",
+      "baskets": 20604,
+      "support": 0.00227,
+      "confidence": 0.3657,
+      "lift": 2.6434
+    },
+    {
+      "rule": "Shorts -> Vest top",
+      "baskets": 148699,
+      "support": 0.01638,
+      "confidence": 0.2377,
+      "lift": 2.5957
+    },
+    {
+      "rule": "Socks -> Underwear bottom",
+      "baskets": 56096,
+      "support": 0.00618,
+      "confidence": 0.1703,
+      "lift": 2.4491
+    },
+    {
+      "rule": "Jumpsuit/Playsuit -> Vest top",
+      "baskets": 33232,
+      "support": 0.00366,
+      "confidence": 0.198,
+      "lift": 2.1625
+    },
+    {
+      "rule": "Bodysuit -> Top",
+      "baskets": 27705,
+      "support": 0.00305,
+      "confidence": 0.2625,
+      "lift": 2.1612
+    },
+    {
+      "rule": "Pyjama set -> Underwear bottom",
+      "baskets": 21586,
+      "support": 0.00238,
+      "confidence": 0.1463,
+      "lift": 2.1037
+    },
+    {
+      "rule": "Bodysuit -> Vest top",
+      "baskets": 20140,
+      "support": 0.00222,
+      "confidence": 0.1908,
+      "lift": 2.0842
+    },
+    {
+      "rule": "Jumpsuit/Playsuit -> Dress",
+      "baskets": 64290,
+      "support": 0.00708,
+      "confidence": 0.3831,
+      "lift": 1.9846
+    },
+    {
+      "rule": "Shirt -> Blouse",
+      "baskets": 121099,
+      "support": 0.01334,
+      "confidence": 0.2152,
+      "lift": 1.9816
+    }
+  ],
+  "top_longer_by_improvement": [
+    {
+      "rule": "Swimwear bottom + T-shirt -> Shorts",
+      "baskets": 23311,
+      "support": 0.00257,
+      "confidence": 0.3323,
+      "lift": 4.8226,
+      "best_shorter_rule": "T-shirt -> Shorts",
+      "best_shorter_confidence": 0.1363,
+      "improvement": 0.196
+    },
+    {
+      "rule": "Boots + Trousers -> Sweater",
+      "baskets": 18204,
+      "support": 0.002,
+      "confidence": 0.4426,
+      "lift": 2.3768,
+      "best_shorter_rule": "Boots -> Sweater",
+      "best_shorter_confidence": 0.259,
+      "improvement": 0.1836
+    },
+    {
+      "rule": "Bikini top + Top -> Vest top",
+      "baskets": 19347,
+      "support": 0.00213,
+      "confidence": 0.3411,
+      "lift": 3.7256,
+      "best_shorter_rule": "Top -> Vest top",
+      "best_shorter_confidence": 0.1689,
+      "improvement": 0.1722
+    },
+    {
+      "rule": "Blazer + Shirt -> Trousers",
+      "baskets": 20893,
+      "support": 0.0023,
+      "confidence": 0.5399,
+      "lift": 2.1309,
+      "best_shorter_rule": "Blazer -> Trousers",
+      "best_shorter_confidence": 0.3683,
+      "improvement": 0.1716
+    },
+    {
+      "rule": "Hoodie + Top -> Sweater",
+      "baskets": 21922,
+      "support": 0.00241,
+      "confidence": 0.4916,
+      "lift": 2.64,
+      "best_shorter_rule": "Hoodie -> Sweater",
+      "best_shorter_confidence": 0.3206,
+      "improvement": 0.171
+    },
+    {
+      "rule": "Bikini top + Blouse -> Dress",
+      "baskets": 19239,
+      "support": 0.00212,
+      "confidence": 0.4241,
+      "lift": 2.1971,
+      "best_shorter_rule": "Blouse -> Dress",
+      "best_shorter_confidence": 0.2532,
+      "improvement": 0.1709
+    },
+    {
+      "rule": "Swimwear bottom + Top -> Vest top",
+      "baskets": 18884,
+      "support": 0.00208,
+      "confidence": 0.3398,
+      "lift": 3.7107,
+      "best_shorter_rule": "Top -> Vest top",
+      "best_shorter_confidence": 0.1689,
+      "improvement": 0.1708
+    },
+    {
+      "rule": "Blouse + Swimwear bottom -> Dress",
+      "baskets": 18888,
+      "support": 0.00208,
+      "confidence": 0.4235,
+      "lift": 2.194,
+      "best_shorter_rule": "Blouse -> Dress",
+      "best_shorter_confidence": 0.2532,
+      "improvement": 0.1703
+    },
+    {
+      "rule": "Blouse + Shorts -> Dress",
+      "baskets": 35564,
+      "support": 0.00392,
+      "confidence": 0.4252,
+      "lift": 2.2031,
+      "best_shorter_rule": "Shorts -> Dress",
+      "best_shorter_confidence": 0.2561,
+      "improvement": 0.1691
+    },
+    {
+      "rule": "Bikini top + T-shirt -> Shorts",
+      "baskets": 20151,
+      "support": 0.00222,
+      "confidence": 0.3044,
+      "lift": 4.4179,
+      "best_shorter_rule": "T-shirt -> Shorts",
+      "best_shorter_confidence": 0.1363,
+      "improvement": 0.1681
+    },
+    {
+      "rule": "Bikini top + Trousers -> Dress",
+      "baskets": 27921,
+      "support": 0.00307,
+      "confidence": 0.3592,
+      "lift": 1.8608,
+      "best_shorter_rule": "(any basket) -> Dress",
+      "best_shorter_confidence": 0.193,
+      "improvement": 0.1661
+    },
+    {
+      "rule": "Jacket + T-shirt -> Trousers",
+      "baskets": 28159,
+      "support": 0.0031,
+      "confidence": 0.4558,
+      "lift": 1.7987,
+      "best_shorter_rule": "T-shirt -> Trousers",
+      "best_shorter_confidence": 0.2921,
+      "improvement": 0.1636
+    },
+    {
+      "rule": "Shorts + Sweater -> T-shirt",
+      "baskets": 24950,
+      "support": 0.00275,
+      "confidence": 0.4334,
+      "lift": 3.1325,
+      "best_shorter_rule": "Shorts -> T-shirt",
+      "best_shorter_confidence": 0.2736,
+      "improvement": 0.1597
+    },
+    {
+      "rule": "Swimwear bottom + Trousers -> Dress",
+      "baskets": 27887,
+      "support": 0.00307,
+      "confidence": 0.3522,
+      "lift": 1.8249,
+      "best_shorter_rule": "(any basket) -> Dress",
+      "best_shorter_confidence": 0.193,
+      "improvement": 0.1592
+    },
+    {
+      "rule": "Swimwear bottom + Vest top -> Shorts",
+      "baskets": 24100,
+      "support": 0.00265,
+      "confidence": 0.3374,
+      "lift": 4.8965,
+      "best_shorter_rule": "Vest top -> Shorts",
+      "best_shorter_confidence": 0.1788,
+      "improvement": 0.1585
+    }
+  ],
+  "lowest_lift_pairs": [
+    {
+      "rule": "Bikini top -> Sweater",
+      "baskets": 37673,
+      "support": 0.00415,
+      "confidence": 0.0636,
+      "lift": 0.3416
+    },
+    {
+      "rule": "Swimwear bottom -> Sweater",
+      "baskets": 37617,
+      "support": 0.00414,
+      "confidence": 0.0642,
+      "lift": 0.3445
+    },
+    {
+      "rule": "Shorts -> Sweater",
+      "baskets": 57573,
+      "support": 0.00634,
+      "confidence": 0.092,
+      "lift": 0.4942
+    },
+    {
+      "rule": "Bikini top -> Trousers",
+      "baskets": 77740,
+      "support": 0.00856,
+      "confidence": 0.1313,
+      "lift": 0.5181
+    },
+    {
+      "rule": "Swimwear bottom -> Trousers",
+      "baskets": 79174,
+      "support": 0.00872,
+      "confidence": 0.135,
+      "lift": 0.5329
+    },
+    {
+      "rule": "Hoodie -> Dress",
+      "baskets": 39569,
+      "support": 0.00436,
+      "confidence": 0.1076,
+      "lift": 0.5576
+    },
+    {
+      "rule": "Socks -> Dress",
+      "baskets": 39112,
+      "support": 0.00431,
+      "confidence": 0.1187,
+      "lift": 0.6151
+    },
+    {
+      "rule": "Hoodie -> Blouse",
+      "baskets": 26837,
+      "support": 0.00296,
+      "confidence": 0.073,
+      "lift": 0.6722
+    },
+    {
+      "rule": "Jacket -> Bra",
+      "baskets": 28472,
+      "support": 0.00314,
+      "confidence": 0.0605,
+      "lift": 0.6813
+    },
+    {
+      "rule": "Jumpsuit/Playsuit -> Sweater",
+      "baskets": 21588,
+      "support": 0.00238,
+      "confidence": 0.1286,
+      "lift": 0.6908
+    }
+  ],
+  "cross_check": {
+    "pairs_compared": 25,
+    "pairs_equal": 25,
+    "baskets_mapreduce": 9080179,
+    "baskets_fpgrowth": 9080179,
+    "baskets_equal": true
+  },
+  "stability": {
+    "cut": "2019-09-20",
+    "year1_baskets": 4676217,
+    "year2_baskets": 4403962,
+    "rules_year1": 3222,
+    "still_frequent_in_year2": 2364,
+    "share_still_frequent": 0.7337,
+    "share_lift_same_side_of_1": 0.9784,
+    "lift_rank_correlation": 0.9883,
+    "median_abs_lift_change": 0.0825,
+    "still_frequent_by_year1_support": {
+      "0.1-0.15 %": {
+        "rules": 1345,
+        "share_still_frequent": 0.4156
+      },
+      "0.15-0.2 %": {
+        "rules": 604,
+        "share_still_frequent": 0.8808
+      },
+      "0.2-0.5 %": {
+        "rules": 960,
+        "share_still_frequent": 1.0
+      },
+      ">= 0.5 %": {
+        "rules": 313,
+        "share_still_frequent": 1.0
+      }
+    },
+    "crossed_1": 51,
+    "crossed_1_max_distance_from_1_in_year1": 0.3114
+  }
+}
