@@ -56,13 +56,39 @@ def tables(tmp_path):
         "stability": {"rules_year1": 5, "still_frequent_in_year2": 4, "lift_rank_correlation": 0.9}}))
     pd.DataFrame({"rule": list("abcde"), "lift_year1": [12.1, 6.2, 1.3, 0.8, 1.1],
                   "lift_year2": [11.0, 5.0, 1.2, 0.9, None]}).to_csv(rules / "stability.csv", index=False)
+    seg = tmp_path / "mining" / "segments"
+    seg.mkdir()
+    (seg / "segments.json").write_text(json.dumps({
+        "customers": 1000, "as_of": "2020-09-23", "k": 3, "silhouette": {"3": 0.31, "4": 0.28},
+        "adjusted_rand_vs_rfm": 0.42, "rfm_check": {"all_equal": True},
+        "profile": [{"segment": i, "share_of_customers": c, "share_of_revenue": r, "median_recency_days": rec,
+                     "median_frequency": f} for i, c, r, rec, f in ((1, 0.3, 0.7, 20, 12), (2, 0.3, 0.2, 90, 3),
+                                                                    (3, 0.4, 0.1, 400, 1))]}))
+    pd.DataFrame({"segment": [1, 2, 3], "Champions": [250, 20, 0], "Loyal": [50, 150, 10],
+                  "Hibernating": [0, 130, 390]}).to_csv(seg / "kmeans_vs_rfm.csv", index=False)
+    rep = tmp_path / "mining" / "repeat"
+    rep.mkdir()
+    (rep / "repeat.json").write_text(json.dumps({
+        "windows": {"train": {"history_end": "2020-07-29", "end": "2020-08-25"},
+                    "test": {"history_end": "2020-08-26", "end": "2020-09-22"}},
+        "customers": {"train": 1000, "test": 1000}, "base_rate": {"train": 0.15, "test": 0.16},
+        "metrics": {"recency_rule": {"roc_auc": 0.74, "pr_auc": 0.35},
+                    "logistic": {"roc_auc": 0.78, "pr_auc": 0.40, "brier": 0.11, "ece": 0.01},
+                    "gbt": {"roc_auc": 0.80, "pr_auc": 0.43, "brier": 0.10, "ece": 0.005}}}))
+    rows = []
+    for model, top in (("recency_rule", 0.5), ("logistic", 0.6), ("gbt", 0.65)):
+        for dcl in range(1, 11):
+            rate = top * (11 - dcl) / 10
+            rows.append((model, dcl, 100, round(100 * rate), rate, None if model == "recency_rule" else rate * 0.95))
+    pd.DataFrame(rows, columns=["model", "decile", "customers", "buyers", "buy_rate", "mean_score"]).to_csv(
+        rep / "deciles.csv", index=False)
     charts.MINING_DIR = tmp_path / "mining"
     return d
 
 
 def test_every_chart_draws(tables, tmp_path):
     written = charts.draw_all(tables, tmp_path / "charts")
-    assert set(written) == set(charts.CHARTS) and len(written) == 9
+    assert set(written) == set(charts.CHARTS) and len(written) == 11
     for name, path in written.items():
         assert path is not None and path.stat().st_size > 10_000, name
 
@@ -71,5 +97,5 @@ def test_charts_without_enough_data_are_skipped(tables, tmp_path):
     pd.DataFrame(columns=["index_group_name", "revenue_oct18_sep19", "revenue_oct19_sep20", "growth"]).to_csv(
         tables / "business_yoy_index_group.csv", index=False)
     charts.CONCEPTS_DIR = charts.MINING_DIR = tmp_path / "nowhere"
-    out = charts.draw_all(tables, tmp_path / "charts", ["yoy_growth", "bought_together", "spark_concepts", "basket_rules"])
-    assert out == {"yoy_growth": None, "bought_together": None, "spark_concepts": None, "basket_rules": None}
+    names = ["yoy_growth", "bought_together", "spark_concepts", "basket_rules", "customer_segments", "repeat_purchase"]
+    assert charts.draw_all(tables, tmp_path / "charts", names) == {n: None for n in names}
