@@ -8,8 +8,11 @@ Environment: a clean Python 3.12 virtual environment (uv) with requirements.txt,
 same pins as the laptop; Java 17 from apt if the image has no Java 17 or later.
 Outputs in /kaggle/working/out: bronze_profile.json, silver_profile.json,
 warehouse_summary.json (table sizes and every dbt test), olap/*.csv, concepts/ (Spark and Delta
-experiments, MapReduce co-occurrence), run.json, pip_freeze.txt. The Delta tables are written to /tmp/lake and not kept (they are rebuilt
+experiments, MapReduce co-occurrence), mining/ (Phase 2), run.json, pip_freeze.txt. The Delta tables are written to /tmp/lake and not kept (they are rebuilt
 from the CSVs in about 15 minutes).
+
+The mining kernel (kaggle/mining/run.py) loads this file from the code dataset and calls
+main() with its own steps, so both kernels install and run the same way.
 """
 
 import glob
@@ -24,7 +27,8 @@ import tarfile
 import time
 
 # Which steps to run. bronze, silver and warehouse rebuild everything from the CSVs (about
-# 25 minutes); concepts adds the Spark and Delta experiments (about 15 minutes more).
+# 25 minutes); concepts adds the Spark and Delta experiments (about 15 minutes more);
+# mining runs the Phase 2 steps on silver (the mining kernel's default).
 STEPS = ("bronze", "silver", "warehouse")
 
 CODE = "/tmp/retailpulse"
@@ -64,7 +68,7 @@ def java_major() -> int:
         return 0
 
 
-def main() -> None:
+def main(steps=STEPS) -> None:
     start = time.time()
     os.makedirs(OUT, exist_ok=True)
     commit = fetch_code()
@@ -86,12 +90,13 @@ def main() -> None:
         "warehouse": f"{PY} scripts/run_warehouse.py --lake /tmp/lake --duckdb /tmp/retailpulse.duckdb --out {OUT} "
                      f"--memory {max(mem_gb - 8, 4)}GB",
         "concepts": f"{PY} scripts/run_concepts.py --lake /tmp/lake --out {OUT}/concepts --memory {memory}",
+        "mining": f"{PY} scripts/run_mining.py --lake /tmp/lake --out {OUT}/mining --memory {memory}",
     }
-    for step in STEPS:
+    for step in steps:
         sh(commands[step])
     sh(f"{PY} -m pip freeze > {OUT}/pip_freeze.txt")
     with open(f"{OUT}/run.json", "w") as f:
-        json.dump({"commit": commit, "java": java_major(), "ram_gb": mem_gb, "cpus": os.cpu_count(),
+        json.dump({"commit": commit, "steps": list(steps), "java": java_major(), "ram_gb": mem_gb, "cpus": os.cpu_count(),
                    "install_minutes": round((installed - start) / 60, 1),
                    "total_minutes": round((time.time() - start) / 60, 1)}, f, indent=2)
     print(f"done in {(time.time() - start) / 60:.1f} min", flush=True)

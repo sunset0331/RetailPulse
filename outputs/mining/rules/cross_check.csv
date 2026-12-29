@@ -1,0 +1,26 @@
+type_a,type_b,baskets_mapreduce,baskets_fpgrowth,equal
+Sweater,Trousers,498353,498353,True
+Bikini top,Swimwear bottom,463018,463018,True
+Dress,Trousers,385100,385100,True
+T-shirt,Trousers,366980,366980,True
+Top,Trousers,339971,339971,True
+Blouse,Trousers,312649,312649,True
+Sweater,Top,272217,272217,True
+Bra,Underwear bottom,262678,262678,True
+T-shirt,Top,260369,260369,True
+Sweater,T-shirt,255601,255601,True
+Dress,Top,251357,251357,True
+Blouse,Dress,249641,249641,True
+Dress,Sweater,239259,239259,True
+Dress,T-shirt,238578,238578,True
+T-shirt,Vest top,215404,215404,True
+Trousers,Vest top,214844,214844,True
+Blouse,Top,203041,203041,True
+Blouse,Sweater,201812,201812,True
+Dress,Vest top,198155,198155,True
+Dress,Skirt,192538,192538,True
+Top,Vest top,186333,186333,True
+Shirt,Trousers,185015,185015,True
+Shorts,T-shirt,171197,171197,True
+Blouse,T-shirt,161235,161235,True
+Dress,Shorts,160246,160246,True
