@@ -372,6 +372,22 @@ def basket_rules(tables: Path, out: Path) -> Optional[Path]:
     return out / "basket_rules.png"
 
 
+GROUP_NAMES = {"ladieswear": "Ladieswear", "menswear": "Menswear", "baby_children": "Baby/Children", "sport": "Sport",
+               "divided": "Divided"}
+
+
+def _cluster_mix(row) -> str:
+    """What a cluster buys and where: its index group if one holds most of its items, and its channel."""
+    shares = {name: getattr(row, f"mean_share_{key}", None) for key, name in GROUP_NAMES.items()}
+    shares = {k: v for k, v in shares.items() if v is not None}
+    top = max(shares, key=shares.get) if shares else None
+    what = top if top and shares[top] >= 0.5 else "mixed"
+    ch2 = getattr(row, "mean_channel_2_share", None)
+    where = ("" if ch2 is None else ", mostly channel 2" if ch2 >= 0.8 else ", mostly channel 1" if ch2 <= 0.2
+             else ", both channels")
+    return what + where
+
+
 @chart
 def customer_segments(tables: Path, out: Path) -> Optional[Path]:
     """K-means clusters: their weight in customers and revenue, and how each splits across the RFM segments."""
@@ -400,8 +416,8 @@ def customer_segments(tables: Path, out: Path) -> Optional[Path]:
     for yi, (c, r) in zip(y, zip(prof.share_of_customers, prof.share_of_revenue)):
         a.text(100 * c + 0.8, yi + h / 2, f"{100 * c:.0f}%", va="center", color=INK_2, fontsize=7.5)
         a.text(100 * r + 0.8, yi - h / 2, f"{100 * r:.0f}%", va="center", color=INK_2, fontsize=7.5)
-    labels = [f"Cluster {int(s)}\n{rec:.0f} days since last buy, {freq:.0f} purchase days"
-              for s, rec, freq in zip(prof.segment, prof.median_recency_days, prof.median_frequency)]
+    labels = [f"Cluster {int(row.segment)}: {_cluster_mix(row)}\n{row.median_recency_days:.0f} days since last buy, "
+              f"{row.median_frequency:.0f} purchase days" for row in prof.itertuples()]
     a.set_yticks(y, labels, fontsize=8)
     a.set_xlim(0, 100 * max(prof.share_of_customers.max(), prof.share_of_revenue.max()) * 1.2)
     a.set_xlabel("%")
