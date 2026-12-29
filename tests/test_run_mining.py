@@ -44,7 +44,7 @@ def test_run_mining_writes_the_rules_and_passes_the_cross_check(spark, tmp_path)
 
     out = tmp_path / "out"
     done = subprocess.run([sys.executable, str(ROOT / "scripts/run_mining.py"), "--lake", str(lake), "--out", str(out),
-                           "--memory", "1g", "--phase1", str(phase1)], capture_output=True, text=True)
+                           "--memory", "1g", "--phase1", str(phase1), "--steps", "rules"], capture_output=True, text=True)
     assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
 
     run = json.loads((out / "mining.json").read_text())
@@ -59,3 +59,48 @@ def test_run_mining_writes_the_rules_and_passes_the_cross_check(spark, tmp_path)
     for name in ("rules.csv", "itemsets.csv", "stability.csv", "cross_check.csv"):
         assert (out / "rules" / name).stat().st_size > 0, name
     assert sorted(pd.read_csv(out / "rules" / "rules.csv")["rule"]) == ["Bra -> Vest top", "Vest top -> Bra"]
+
+
+def _regulars(raw: Path) -> None:
+    """200 customers buying every 5 days from 1 Jan 2020; the odd ones stop on 15 Mar."""
+    from datetime import date, timedelta
+
+    lines = ["t_dat,customer_id,article_id,price,sales_channel_id"]
+    for i in range(200):
+        stop = date(2020, 6, 30) if i % 2 == 0 else date(2020, 3, 15)
+        day = date(2020, 1, 1) + timedelta(days=i % 5)
+        while day <= stop:
+            lines.append(f"{day},{i:064d},{VEST if i % 3 else BRA},0.0508474576271186,{2 if i % 4 else 1}")
+            day += timedelta(days=5)
+    (raw / "transactions_train.csv").write_text("\n".join(lines) + "\n")
+
+
+def test_run_mining_segments_and_repeat_steps(spark, tmp_path):
+    raw, lake = write_raw(tmp_path / "raw"), tmp_path / "lake"
+    _regulars(raw)
+    for name in ("articles", "transactions"):
+        bronze.load(spark, str(raw), str(lake / "bronze"), name, "b1")
+    read = lambda n: spark.read.format("delta").load(str(lake / "bronze" / n))  # noqa: E731
+    silver.articles(read("articles")).write.format("delta").save(str(lake / "silver/articles"))
+    silver.transactions(read("transactions")).write.format("delta").partitionBy("year_month") \
+        .save(str(lake / "silver/transactions"))
+
+    out = tmp_path / "out"
+    done = subprocess.run([sys.executable, str(ROOT / "scripts/run_mining.py"), "--lake", str(lake), "--out", str(out),
+                           "--memory", "1g", "--steps", "segments,repeat", "--warehouse", str(tmp_path / "none")],
+                          capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    assert json.loads((out / "mining.json").read_text())["steps"] == ["segments", "repeat"]
+
+    seg = json.loads((out / "segments" / "segments.json").read_text())
+    assert seg["customers"] == 200 and sum(seg["rfm_counts"].values()) == 200 and seg["rfm_check"] is None
+    assert 3 <= seg["k"] <= 8 and sorted(seg["silhouette"]) == [str(k) for k in range(3, 9)]
+    assert len(seg["profile"]) == seg["k"] and -1 <= seg["adjusted_rand_vs_rfm"] <= 1
+    assert len(pd.read_csv(out / "segments" / "profile.csv")) == seg["k"]
+
+    rep = json.loads((out / "repeat" / "repeat.json").read_text())
+    assert rep["customers"] == {"train": 200, "test": 200} and rep["base_rate"]["train"] == 0.5
+    assert all(rep["metrics"][m]["roc_auc"] > 0.95 for m in ("recency_rule", "logistic", "gbt"))
+    assert "brier" in rep["metrics"]["gbt"] and "brier" not in rep["metrics"]["recency_rule"]
+    assert len(pd.read_csv(out / "repeat" / "deciles.csv")) == 30
+    assert len(pd.read_csv(out / "repeat" / "importances.csv")) == 17
