@@ -1,0 +1,99 @@
+{
+  "windows": {
+    "train": {
+      "name": "classifier_train",
+      "history_end": "2020-07-29",
+      "start": "2020-07-29",
+      "end": "2020-08-25",
+      "days": "28"
+    },
+    "test": {
+      "name": "classifier_test",
+      "history_end": "2020-08-26",
+      "start": "2020-08-26",
+      "end": "2020-09-22",
+      "days": "28"
+    }
+  },
+  "customers": {
+    "train": 1319403,
+    "test": 1339660
+  },
+  "base_rate": {
+    "train": 0.1623,
+    "test": 0.1572
+  },
+  "gbt_settings": {
+    "maxIter": 100,
+    "maxDepth": 5,
+    "stepSize": 0.1,
+    "subsamplingRate": 0.8,
+    "seed": 42
+  },
+  "metrics": {
+    "recency_rule": {
+      "roc_auc": 0.7763,
+      "pr_auc": 0.3563,
+      "base_rate": 0.1572,
+      "top_decile_lift": 2.64
+    },
+    "logistic": {
+      "roc_auc": 0.8222,
+      "pr_auc": 0.4934,
+      "base_rate": 0.1572,
+      "top_decile_lift": 3.51,
+      "brier": 0.104,
+      "ece": 0.0091
+    },
+    "gbt": {
+      "roc_auc": 0.8254,
+      "pr_auc": 0.4978,
+      "base_rate": 0.1572,
+      "top_decile_lift": 3.53,
+      "brier": 0.1033,
+      "ece": 0.0059
+    }
+  },
+  "top_features": [
+    {
+      "feature": "frequency",
+      "gbt_importance": 0.5421,
+      "logistic_coefficient": 0.9516
+    },
+    {
+      "feature": "days_per_month",
+      "gbt_importance": 0.179,
+      "logistic_coefficient": -0.0153
+    },
+    {
+      "feature": "recency_days",
+      "gbt_importance": 0.1547,
+      "logistic_coefficient": -0.2879
+    },
+    {
+      "feature": "channel_2_share",
+      "gbt_importance": 0.0362,
+      "logistic_coefficient": -0.0849
+    },
+    {
+      "feature": "days_90",
+      "gbt_importance": 0.0315,
+      "logistic_coefficient": 0.1996
+    },
+    {
+      "feature": "units",
+      "gbt_importance": 0.0095,
+      "logistic_coefficient": 0.2448
+    },
+    {
+      "feature": "tenure_days",
+      "gbt_importance": 0.0093,
+      "logistic_coefficient": -0.2082
+    },
+    {
+      "feature": "share_baby_children",
+      "gbt_importance": 0.0072,
+      "logistic_coefficient": -0.0657
+    }
+  ]
+}

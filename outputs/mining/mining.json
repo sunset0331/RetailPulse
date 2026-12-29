@@ -31,9 +31,13 @@
     }
   },
   "steps": [
-    "rules"
+    "rules",
+    "segments",
+    "repeat"
   ],
   "seconds": {
-    "rules": 502.9
+    "rules": 554.9,
+    "segments": 384.1,
+    "repeat": 732.1
   }
 }
