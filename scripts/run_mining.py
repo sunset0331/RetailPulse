@@ -10,18 +10,25 @@ run and their seconds.
          rule, with its improvement over its shorter rules), itemsets.csv, stability.csv
          (year one's rules measured on year two), cross_check.csv (pair counts against
          Phase 1's MapReduce)
+  segments  RFM segments by the dbt rules (checked against Phase 1's dbt counts) and
+         K-means clusters chosen by silhouette: segments.json, profile.csv (one row per
+         cluster), kmeans_vs_rfm.csv (customers by cluster and RFM segment)
+  repeat  will a customer buy again in the next 28 days: recency rule, logistic
+         regression and GBT trained on 29 Jul and scored on 26 Aug: repeat.json,
+         deciles.csv (calibration and lift by decile), importances.csv
 """
 
 import argparse
 import json
 import sys
 import time
+from datetime import timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from retailpulse import rules, split  # noqa: E402
+from retailpulse import features, repeat, rules, segments, split  # noqa: E402
 from retailpulse.spark import session  # noqa: E402
 
 HIGHLIGHT_SUPPORT = 0.002   # highlights skip rules in fewer than 0.2 % of baskets (all are in rules.csv)
@@ -36,7 +43,8 @@ def _records(df, columns):
     return out.to_dict("records")
 
 
-def rules_step(spark, tx, articles, out: Path, phase1: Path) -> dict:
+def rules_step(spark, tx, articles, out: Path, args) -> dict:
+    phase1 = args.phase1
     b = rules.baskets(tx, articles).cache()
     basket_profile = rules.profile(b)
     sets, found, n = rules.mine(b)
@@ -96,7 +104,75 @@ def summarise(found, sets, basket_profile: dict, check, stab_summary: dict) -> d
     return summary
 
 
-STEPS = {"rules": rules_step}
+def segments_step(spark, tx, articles, out: Path, args) -> dict:
+    as_of = split.last_day(tx) + timedelta(days=1)   # all history, as Phase 1's RFM on the last day
+    feats = features.as_of(tx, articles, as_of).cache()
+    rfm = segments.rfm(feats).cache()
+    counts = {r["segment"]: int(r["count"]) for r in rfm.groupBy("segment").count().collect()}
+    check = segments.rfm_check(counts, args.warehouse / "olap" / "business_rfm_segments.csv")
+    print(f"segments: RFM {counts}; dbt check {json.dumps(check)}", flush=True)
+
+    k, silhouettes, assigned = segments.kmeans(segments.inputs(feats))
+    numbered = segments.numbered(assigned, feats).cache()
+    profile = segments.profile(numbered, feats)
+    table = segments.crosstab(numbered, rfm)
+    out.mkdir(parents=True, exist_ok=True)
+    profile.to_csv(out / "profile.csv", index=False)
+    table.to_csv(out / "kmeans_vs_rfm.csv")
+    shares = table.div(table.sum(axis=1), axis=0)
+    summary = {
+        "as_of": str(as_of), "customers": int(feats.count()),
+        "rfm_counts": {s: counts.get(s, 0) for s in segments.SEGMENTS}, "rfm_check": check,
+        "kmeans_inputs": segments.INPUTS, "k_range": [min(segments.K_RANGE), max(segments.K_RANGE)],
+        "silhouette": {str(key): v for key, v in silhouettes.items()}, "k": k,
+        "adjusted_rand_vs_rfm": round(segments.adjusted_rand(table), 4),
+        "largest_rfm_segment_per_cluster": {str(i): {"segment": shares.loc[i].idxmax(),
+                                                     "share": round(float(shares.loc[i].max()), 4)} for i in shares.index},
+        "profile": profile.to_dict("records"),
+    }
+    (out / "segments.json").write_text(json.dumps(summary, indent=2, default=str))
+    for df in (numbered, rfm, feats):
+        df.unpersist()
+    return summary
+
+
+def repeat_step(spark, tx, articles, out: Path, args) -> dict:
+    windows = split.classifier_windows(split.last_day(tx))
+    train = repeat.dataset(tx, articles, windows["train"]).cache()
+    test = repeat.dataset(tx, articles, windows["test"]).cache()
+    logistic, gbt = repeat.fit_logistic(train), repeat.fit_gbt(train)
+
+    metrics, tables = {}, []
+    for name, make, probabilities in (("recency_rule", lambda: repeat.recency_rule(test), False),
+                                      ("logistic", lambda: repeat.scored(logistic, test, logs=True), True),
+                                      ("gbt", lambda: repeat.scored(gbt, test), True)):
+        df = make().cache()
+        metrics[name], table = repeat.evaluate(df, probabilities=probabilities)
+        tables.append(table.assign(model=name))
+        df.unpersist()
+        print(f"repeat: {name} {metrics[name]}", flush=True)
+
+    import pandas as pd
+
+    out.mkdir(parents=True, exist_ok=True)
+    pd.concat(tables)[["model", "decile", "customers", "buyers", "buy_rate", "mean_score"]].to_csv(
+        out / "deciles.csv", index=False)
+    imp = repeat.importances(gbt, logistic)
+    imp.to_csv(out / "importances.csv", index=False)
+    rate = lambda df: round(float(df.agg({"bought": "mean"}).first()[0]), 4)  # noqa: E731
+    summary = {
+        "windows": {k: w.as_dict() for k, w in windows.items()},
+        "customers": {"train": int(train.count()), "test": int(test.count())},
+        "base_rate": {"train": rate(train), "test": rate(test)},
+        "gbt_settings": repeat.GBT, "metrics": metrics,
+        "top_features": imp.head(8).to_dict("records"),
+    }
+    (out / "repeat.json").write_text(json.dumps(summary, indent=2, default=str))
+    train.unpersist(), test.unpersist()
+    return summary
+
+
+STEPS = {"rules": rules_step, "segments": segments_step, "repeat": repeat_step}
 
 
 def main() -> None:
@@ -107,6 +183,8 @@ def main() -> None:
     parser.add_argument("--steps", default=",".join(STEPS), help=f"comma-separated, from: {', '.join(STEPS)}")
     parser.add_argument("--phase1", type=Path, default=ROOT / "outputs" / "concepts",
                         help="Phase 1's concepts results, for the MapReduce cross-check")
+    parser.add_argument("--warehouse", type=Path, default=ROOT / "outputs" / "warehouse",
+                        help="Phase 1's warehouse results, for the RFM check against dbt")
     args = parser.parse_args()
     steps = [s for s in args.steps.split(",") if s]
     unknown = set(steps) - set(STEPS)
@@ -122,7 +200,7 @@ def main() -> None:
            "steps": steps, "seconds": {}}
     for name in steps:
         start = time.time()
-        result = STEPS[name](spark, tx, articles, args.out / name, args.phase1)
+        result = STEPS[name](spark, tx, articles, args.out / name, args)
         run["seconds"][name] = round(time.time() - start, 1)
         print(f"{name} ({run['seconds'][name]} s): {json.dumps(result, default=str)[:1500]}", flush=True)
     (args.out / "mining.json").write_text(json.dumps(run, indent=2))

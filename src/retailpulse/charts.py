@@ -370,3 +370,148 @@ def basket_rules(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "basket_rules.png", dpi=160)
     plt.close(fig)
     return out / "basket_rules.png"
+
+
+GROUP_NAMES = {"ladieswear": "Ladieswear", "menswear": "Menswear", "baby_children": "Baby/Children", "sport": "Sport",
+               "divided": "Divided"}
+
+
+def _cluster_mix(row) -> str:
+    """What a cluster buys and where: its index group if one holds most of its items, and its channel."""
+    shares = {name: getattr(row, f"mean_share_{key}", None) for key, name in GROUP_NAMES.items()}
+    shares = {k: v for k, v in shares.items() if v is not None}
+    top = max(shares, key=shares.get) if shares else None
+    what = top if top and shares[top] >= 0.5 else "mixed"
+    ch2 = getattr(row, "mean_channel_2_share", None)
+    where = ("" if ch2 is None else ", mostly channel 2" if ch2 >= 0.8 else ", mostly channel 1" if ch2 <= 0.2
+             else ", both channels")
+    return what + where
+
+
+@chart
+def customer_segments(tables: Path, out: Path) -> Optional[Path]:
+    """K-means clusters: their weight in customers and revenue, and how each splits across the RFM segments."""
+    import json
+
+    import numpy as np
+    import pandas as pd
+    from matplotlib.colors import LinearSegmentedColormap
+
+    summary_path, cross_path = MINING_DIR / "segments" / "segments.json", MINING_DIR / "segments" / "kmeans_vs_rfm.csv"
+    if not (summary_path.exists() and cross_path.exists()):
+        return None
+    summary = json.loads(summary_path.read_text())
+    prof = pd.DataFrame(summary["profile"]).sort_values("segment")
+    cross = pd.read_csv(cross_path, index_col=0)
+    if len(prof) < 2:
+        return None
+    shares = cross.div(cross.sum(axis=1), axis=0)
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 0.62 * len(prof) + 2.6), gridspec_kw={"width_ratios": [2, 3]})
+
+    y = np.arange(len(prof))[::-1]
+    h = 0.38
+    a.barh(y + h / 2, 100 * prof.share_of_customers, height=h, color=SLOT[0], label="share of customers")
+    a.barh(y - h / 2, 100 * prof.share_of_revenue, height=h, color=SLOT[1], label="share of revenue")
+    for yi, (c, r) in zip(y, zip(prof.share_of_customers, prof.share_of_revenue)):
+        a.text(100 * c + 0.8, yi + h / 2, f"{100 * c:.0f}%", va="center", color=INK_2, fontsize=7.5)
+        a.text(100 * r + 0.8, yi - h / 2, f"{100 * r:.0f}%", va="center", color=INK_2, fontsize=7.5)
+    labels = [f"Cluster {int(row.segment)}: {_cluster_mix(row)}\n{row.median_recency_days:.0f} days since last buy, "
+              f"{row.median_frequency:.0f} purchase days" for row in prof.itertuples()]
+    a.set_yticks(y, labels, fontsize=8)
+    a.set_xlim(0, 100 * max(prof.share_of_customers.max(), prof.share_of_revenue.max()) * 1.2)
+    a.set_xlabel("%")
+    a.set_title(f"K-means clusters (k = {summary['k']}), numbered by revenue")
+    a.legend(loc="lower right", fontsize=8)
+    a.grid(axis="y", visible=False)
+
+    order = [int(s) for s in prof.segment]
+    grid = shares.reindex(order)
+    cmap = LinearSegmentedColormap.from_list("blue", ["#ffffff"] + BLUE_RAMP)
+    b.imshow(100 * grid.to_numpy(), cmap=cmap, vmin=0, vmax=100, aspect="auto")
+    for i in range(grid.shape[0]):
+        for j in range(grid.shape[1]):
+            v = 100 * grid.iat[i, j]
+            b.text(j, i, f"{v:.0f}%", ha="center", va="center", fontsize=8, color="white" if v >= 60 else INK)
+    b.set_xticks(range(grid.shape[1]), [c.replace(" or ", " or\n") for c in grid.columns], fontsize=8)
+    b.set_yticks(range(grid.shape[0]), [f"Cluster {o}" for o in order], fontsize=8)
+    b.grid(False)
+    b.set_xticks([x - 0.5 for x in range(1, grid.shape[1])], minor=True)
+    b.set_yticks([v - 0.5 for v in range(1, grid.shape[0])], minor=True)
+    b.grid(which="minor", color="white", linewidth=2)
+    b.tick_params(which="minor", length=0)
+    for spine in b.spines.values():
+        spine.set_visible(False)
+    b.set_title("Each cluster's customers by Phase 1 RFM segment")
+
+    sil = ", ".join(f"k={k}: {v:.3f}" for k, v in summary["silhouette"].items())
+    check = summary.get("rfm_check")
+    check_text = (" RFM rebuilt in Spark matches the dbt model's counts exactly." if check and check["all_equal"] else "")
+    fig.tight_layout(rect=(0, 0.1, 1, 1))
+    fig.text(0.01, 0.01,
+             f"{summary['customers']:,} customers, all history to {summary['as_of']}. Inputs: log recency, log purchase "
+             f"days, log revenue, channel 2 share and index-group mix, standardised.\nSilhouette by k ({sil}); adjusted "
+             f"Rand index against RFM {summary['adjusted_rand_vs_rfm']:.2f}.{check_text}", color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "customer_segments.png", dpi=160)
+    plt.close(fig)
+    return out / "customer_segments.png"
+
+
+@chart
+def repeat_purchase(tables: Path, out: Path) -> Optional[Path]:
+    """Buy rate by decile of each model's ranking, and whether the predicted probabilities are right."""
+    import json
+
+    import pandas as pd
+
+    summary_path, dec_path = MINING_DIR / "repeat" / "repeat.json", MINING_DIR / "repeat" / "deciles.csv"
+    if not (summary_path.exists() and dec_path.exists()):
+        return None
+    summary = json.loads(summary_path.read_text())
+    dec = pd.read_csv(dec_path)
+    names = {"recency_rule": "Recency rule", "logistic": "Logistic regression", "gbt": "Gradient-boosted trees"}
+    colours = {"recency_rule": INK_2, "logistic": SLOT[0], "gbt": SLOT[1]}
+    if set(dec.model) < set(names) or dec.groupby("model").size().min() < 5:
+        return None
+    m = summary["metrics"]
+    base = 100 * summary["base_rate"]["test"]
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.8))
+
+    for key, label in names.items():
+        d = dec[dec.model == key].sort_values("decile")
+        a.plot(d.decile, 100 * d.buy_rate, color=colours[key], marker="o", markersize=5,
+               label=f"{label} (ROC-AUC {m[key]['roc_auc']:.3f})", linestyle="--" if key == "recency_rule" else "-")
+    a.axhline(base, color=AXIS, linewidth=1, zorder=0)
+    a.text(0.7, base, f"base rate {base:.1f}%", va="bottom", color=INK_2, fontsize=7.5)
+    a.set_xticks(range(1, 11), ["top\n10%"] + [str(i) for i in range(2, 10)] + ["bottom\n10%"])
+    a.set_xlim(0.6, 10.4)
+    a.set_xlabel("Tenth of customers, ranked by the model's score")
+    a.set_ylabel("% who bought in the 28 days")
+    a.set_title("Who buys again: buy rate by decile of the ranking")
+    a.legend(loc="upper right", fontsize=8)
+
+    top = 0
+    for key in ("logistic", "gbt"):
+        d = dec[dec.model == key].sort_values("decile")
+        b.plot(100 * d.mean_score, 100 * d.buy_rate, color=colours[key], marker="o", markersize=5,
+               label=f"{names[key]} (ECE {m[key]['ece']:.3f}, Brier {m[key]['brier']:.3f})")
+        top = max(top, 100 * d.mean_score.max(), 100 * d.buy_rate.max())
+    b.plot([0, top * 1.05], [0, top * 1.05], color=AXIS, linewidth=1, zorder=0)
+    b.set_xlim(0, top * 1.05)
+    b.set_ylim(0, top * 1.05)
+    b.set_xlabel("Mean predicted probability in the decile, %")
+    b.set_ylabel("% who actually bought")
+    b.set_title("Are the probabilities right? (diagonal = perfectly calibrated)")
+    b.legend(loc="upper left", fontsize=8)
+
+    w = summary["windows"]
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.text(0.01, 0.01,
+             f"Trained on features as of {w['train']['history_end']} (label: bought by {w['train']['end']}); scored once "
+             f"on {summary['customers']['test']:,} customers as of {w['test']['history_end']} (label: bought by "
+             f"{w['test']['end']}).\nPR-AUC: rule {m['recency_rule']['pr_auc']:.3f}, logistic {m['logistic']['pr_auc']:.3f}, "
+             f"GBT {m['gbt']['pr_auc']:.3f}; a random ranking scores the base rate.", color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "repeat_purchase.png", dpi=160)
+    plt.close(fig)
+    return out / "repeat_purchase.png"

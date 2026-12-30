@@ -1,0 +1,190 @@
+{
+  "as_of": "2020-09-23",
+  "customers": 1362281,
+  "rfm_counts": {
+    "Champions": 374158,
+    "Loyal": 215862,
+    "New or promising": 103560,
+    "Need attention": 123967,
+    "At risk": 141172,
+    "Hibernating": 403562
+  },
+  "rfm_check": {
+    "segments": [
+      {
+        "segment": "Champions",
+        "spark": 374158,
+        "dbt": 374158
+      },
+      {
+        "segment": "Loyal",
+        "spark": 215862,
+        "dbt": 215862
+      },
+      {
+        "segment": "New or promising",
+        "spark": 103560,
+        "dbt": 103560
+      },
+      {
+        "segment": "Need attention",
+        "spark": 123967,
+        "dbt": 123967
+      },
+      {
+        "segment": "At risk",
+        "spark": 141172,
+        "dbt": 141172
+      },
+      {
+        "segment": "Hibernating",
+        "spark": 403562,
+        "dbt": 403562
+      }
+    ],
+    "all_equal": true
+  },
+  "kmeans_inputs": [
+    "log_recency",
+    "log_frequency",
+    "log_monetary",
+    "channel_2_share",
+    "share_ladieswear",
+    "share_menswear",
+    "share_baby_children",
+    "share_sport",
+    "share_divided"
+  ],
+  "k_range": [
+    3,
+    8
+  ],
+  "silhouette": {
+    "3": 0.3233,
+    "4": 0.3376,
+    "5": 0.3722,
+    "6": 0.4294,
+    "7": 0.3382,
+    "8": 0.401
+  },
+  "k": 6,
+  "adjusted_rand_vs_rfm": 0.2834,
+  "largest_rfm_segment_per_cluster": {
+    "1": {
+      "segment": "Champions",
+      "share": 0.7638
+    },
+    "2": {
+      "segment": "Hibernating",
+      "share": 0.4154
+    },
+    "3": {
+      "segment": "Hibernating",
+      "share": 0.3726
+    },
+    "4": {
+      "segment": "Hibernating",
+      "share": 0.4407
+    },
+    "5": {
+      "segment": "Hibernating",
+      "share": 0.5477
+    },
+    "6": {
+      "segment": "Hibernating",
+      "share": 0.8141
+    }
+  },
+  "profile": [
+    {
+      "segment": 1,
+      "customers": 445867,
+      "share_of_customers": 0.3273,
+      "share_of_revenue": 0.798,
+      "median_recency_days": 39,
+      "median_frequency": 12,
+      "mean_monetary": 1.5834,
+      "mean_channel_2_share": 0.6556,
+      "mean_share_ladieswear": 0.6456,
+      "mean_share_menswear": 0.0559,
+      "mean_share_baby_children": 0.0298,
+      "mean_share_sport": 0.0418,
+      "mean_share_divided": 0.227
+    },
+    {
+      "segment": 2,
+      "customers": 393094,
+      "share_of_customers": 0.2886,
+      "share_of_revenue": 0.0947,
+      "median_recency_days": 257,
+      "median_frequency": 1,
+      "mean_monetary": 0.2132,
+      "mean_channel_2_share": 0.9724,
+      "mean_share_ladieswear": 0.8408,
+      "mean_share_menswear": 0.0111,
+      "mean_share_baby_children": 0.009,
+      "mean_share_sport": 0.0554,
+      "mean_share_divided": 0.0836
+    },
+    {
+      "segment": 3,
+      "customers": 226057,
+      "share_of_customers": 0.1659,
+      "share_of_revenue": 0.051,
+      "median_recency_days": 277,
+      "median_frequency": 2,
+      "mean_monetary": 0.1997,
+      "mean_channel_2_share": 0.0758,
+      "mean_share_ladieswear": 0.7936,
+      "mean_share_menswear": 0.0277,
+      "mean_share_baby_children": 0.0176,
+      "mean_share_sport": 0.0514,
+      "mean_share_divided": 0.1097
+    },
+    {
+      "segment": 4,
+      "customers": 190598,
+      "share_of_customers": 0.1399,
+      "share_of_revenue": 0.0351,
+      "median_recency_days": 269,
+      "median_frequency": 1,
+      "mean_monetary": 0.1627,
+      "mean_channel_2_share": 0.7801,
+      "mean_share_ladieswear": 0.2064,
+      "mean_share_menswear": 0.0139,
+      "mean_share_baby_children": 0.0097,
+      "mean_share_sport": 0.0138,
+      "mean_share_divided": 0.7563
+    },
+    {
+      "segment": 5,
+      "customers": 55515,
+      "share_of_customers": 0.0408,
+      "share_of_revenue": 0.0128,
+      "median_recency_days": 370,
+      "median_frequency": 1,
+      "mean_monetary": 0.2036,
+      "mean_channel_2_share": 0.5531,
+      "mean_share_ladieswear": 0.1368,
+      "mean_share_menswear": 0.776,
+      "mean_share_baby_children": 0.0154,
+      "mean_share_sport": 0.0146,
+      "mean_share_divided": 0.0572
+    },
+    {
+      "segment": 6,
+      "customers": 51150,
+      "share_of_customers": 0.0375,
+      "share_of_revenue": 0.0084,
+      "median_recency_days": 644,
+      "median_frequency": 1,
+      "mean_monetary": 0.1447,
+      "mean_channel_2_share": 0.6197,
+      "mean_share_ladieswear": 0.0779,
+      "mean_share_menswear": 0.0102,
+      "mean_share_baby_children": 0.8723,
+      "mean_share_sport": 0.0101,
+      "mean_share_divided": 0.0294
+    }
+  ]
+}
