@@ -72,3 +72,43 @@ def test_evaluate_fills_every_list_and_splits_by_group():
     assert out["customers"] == 3 and out["map12"] == pytest.approx((1 + 1 + 0) / 3, abs=1e-5)
     assert out["by_group"]["new"] == {"customers": 1, "map12": 1.0}      # popularity filled in, and was right
     assert out["by_group"]["lapsed"]["map12"] == 0.0
+
+
+def _two_tastes(spark):
+    """20 customers buy the A articles, 20 the B articles; 'probe' bought A1 and A2."""
+    d = START - timedelta(days=10)
+    rows = []
+    for i in range(20):
+        rows += [(d, f"a{i}", f"A{j}", 1) for j in range(1, 6)]
+        rows += [(d, f"b{i}", f"B{j}", 1) for j in range(1, 6)]
+    rows += [(d, "probe", "A1", 1), (d, "probe", "A2", 1)]
+    return _tx(spark, rows)
+
+
+def test_als_recommends_from_the_customers_own_taste(spark):
+    got = rec.als(_two_tastes(spark), ["probe", "unknown"], START, rank=4, iters=15, reg=0.01, alpha=10.0)
+    assert set(got["probe"][:5]) == {f"A{j}" for j in range(1, 6)}      # the A side ranks first
+    assert "unknown" not in got                                          # no history: popularity fills in
+
+
+def test_similar_text_finds_articles_described_alike(spark):
+    d = START - timedelta(days=3)
+    articles = spark.createDataFrame([
+        ("bought", "Ribbed vest", "Vest top", "Black", "Solid", "Womens Basic", "Ribbed jersey vest top with narrow straps"),
+        ("twin", "Ribbed vest", "Vest top", "White", "Solid", "Womens Basic", "Ribbed jersey vest top with narrow straps"),
+        ("other", "Denim jacket", "Jacket", "Blue", "Denim", "Mens Outerwear", "Jacket in washed denim with buttons"),
+        ("pad1", "Wool coat", "Coat", "Grey", "Melange", "Womens Outerwear", "Long coat in a wool blend"),
+        ("pad2", "Linen shirt", "Shirt", "Beige", "Solid", "Mens Shirts", "Shirt in airy linen with a collar"),
+    ], "article_id string, prod_name string, product_type_name string, colour_group_name string, "
+       "graphical_appearance_name string, section_name string, detail_desc string")
+    history = _tx(spark, [(d, "me", "bought", 1), (d, "x", "twin", 1), (d, "x", "other", 1),
+                          (d, "x", "pad1", 1), (d, "x", "pad2", 1)])
+    got = rec.similar_text(history, articles, ["me"], START, max_distance=1.2, tables=8, bucket=2.0)
+    assert got["me"][0] == "twin" and "bought" not in got["me"]
+
+
+def test_blend_rewards_agreement_and_weights():
+    lists = {"m1": {"c": ["a", "b"]}, "m2": {"c": ["b", "z"]}}
+    assert rec.blend(lists, {"m1": 1.0, "m2": 1.0}, ["c"], fallback=["p"], k=3)["c"] == ["b", "a", "z"]   # b on both lists
+    assert rec.blend(lists, {"m1": 1.0, "m2": 0.0}, ["c"], fallback=["p"], k=3)["c"] == ["a", "b", "z"]
+    assert rec.blend({}, {"m1": 1.0}, ["new"], fallback=["p1", "p2"], k=2) == {"new": ["p1", "p2"]}
