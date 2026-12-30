@@ -112,3 +112,12 @@ def test_blend_rewards_agreement_and_weights():
     assert rec.blend(lists, {"m1": 1.0, "m2": 1.0}, ["c"], fallback=["p"], k=3)["c"] == ["b", "a", "z"]   # b on both lists
     assert rec.blend(lists, {"m1": 1.0, "m2": 0.0}, ["c"], fallback=["p"], k=3)["c"] == ["a", "b", "z"]
     assert rec.blend({}, {"m1": 1.0}, ["new"], fallback=["p1", "p2"], k=2) == {"new": ["p1", "p2"]}
+
+
+def test_tune_blend_drops_a_model_that_only_adds_noise():
+    truth = {f"c{i}": [f"z_good{i}"] for i in range(20)}
+    lists = {"helpful": {c: [items[0]] for c, items in truth.items()},
+             "noise": {c: [f"a_junk{i}" for i in range(12)] for c in truth}}   # wins every tie at equal weights
+    weights = rec.tune_blend(lists, truth, fallback=["p"])
+    assert weights["noise"] < weights["helpful"]
+    assert rec.map_at_k(rec.blend(lists, weights, list(truth), ["p"]), truth) == 1.0

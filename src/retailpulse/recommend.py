@@ -334,3 +334,25 @@ def blend(lists: Mapping[str, Mapping[str, Sequence[str]]], weights: Mapping[str
         ranked = sorted(score, key=lambda item: (-score[item], item))
         out[cust] = fill(ranked, fallback, k)
     return out
+
+
+def tune_blend(lists: Mapping[str, Mapping[str, Sequence[str]]], truth: Mapping[str, Sequence[str]],
+               fallback: Sequence[str], grid: Sequence[float] = (0.0, 0.25, 0.5, 1.0, 2.0, 4.0),
+               rounds: int = 2) -> Dict[str, float]:
+    """Blend weights by coordinate search on one window: starting from equal weights, try each
+    value of `grid` for one model at a time and keep the best MAP@12; repeat `rounds` times.
+    Run on the tuning week only; the final week then uses the weights as found."""
+    models = [m for m in lists if lists[m]]
+    weights = {m: 1.0 for m in models}
+    customers = list(truth)
+    best = map_at_k(blend(lists, weights, customers, fallback), truth)
+    for _ in range(rounds):
+        for m in models:
+            for w in grid:
+                trial = {**weights, m: w}
+                if not any(trial.values()):
+                    continue
+                score = map_at_k(blend(lists, trial, customers, fallback), truth)
+                if score > best + 1e-9:
+                    best, weights = score, trial
+    return weights
