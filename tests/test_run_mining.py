@@ -104,3 +104,30 @@ def test_run_mining_segments_and_repeat_steps(spark, tmp_path):
     assert "brier" in rep["metrics"]["gbt"] and "brier" not in rep["metrics"]["recency_rule"]
     assert len(pd.read_csv(out / "repeat" / "deciles.csv")) == 30
     assert len(pd.read_csv(out / "repeat" / "importances.csv")) == 17
+
+
+def test_run_mining_recommend_step(spark, tmp_path):
+    raw, lake = write_raw(tmp_path / "raw"), tmp_path / "lake"
+    _regulars(raw)
+    for name in ("articles", "transactions"):
+        bronze.load(spark, str(raw), str(lake / "bronze"), name, "b1")
+    read = lambda n: spark.read.format("delta").load(str(lake / "bronze" / n))  # noqa: E731
+    silver.articles(read("articles")).write.format("delta").save(str(lake / "silver/articles"))
+    silver.transactions(read("transactions")).write.format("delta").partitionBy("year_month") \
+        .save(str(lake / "silver/transactions"))
+
+    out = tmp_path / "out"
+    done = subprocess.run([sys.executable, str(ROOT / "scripts/run_mining.py"), "--lake", str(lake), "--out", str(out),
+                           "--memory", "1g", "--steps", "recommend"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    summary = json.loads((out / "recommend" / "recommend.json").read_text())
+    assert summary["windows"]["final"]["start"] == "2020-06-24" and summary["windows"]["tune"]["end"] == "2020-06-23"
+    for name in ("tune", "final"):
+        r = summary["results"][name]
+        assert r["customers"] == 100 and r["group_sizes"]["active"] == 100        # the even half, all active
+        assert set(r["models"]) == {"popularity", "repurchase", "bought_together", "als", "similar_text", "blend"}
+        assert all(0 <= m["map12"] <= 1 for m in r["models"].values())
+        assert r["models"]["repurchase"]["coverage"] == 1.0                       # every buyer bought before
+    assert set(summary["results"]["final"]["blend_weights"]) <= {"repurchase", "bought_together", "als", "similar_text"}
+    table = pd.read_csv(out / "recommend" / "map12.csv")
+    assert len(table) == 2 * 6 * 4                                                # windows x models x (all + 3 groups)
