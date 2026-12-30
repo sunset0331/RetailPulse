@@ -25,7 +25,7 @@ Models, each alone, then blended (blend()):
   bought_together  articles that share customer-day baskets with the customer's recent ones
   als              Spark MLlib ALS on implicit feedback (how many units each customer bought)
   similar_text     articles whose name and description read like the customer's recent ones
-                   (TF-IDF, neighbours found with locality-sensitive hashing)
+                   (TF-IDF, then exact cosine by a sparse matrix product)
 
 Each list is filled up to 12 with the popularity list, so every model makes a full guess
 for every customer and the scores compare like with like.
@@ -241,48 +241,82 @@ TEXT_COLUMNS = ("prod_name", "product_type_name", "colour_group_name", "graphica
 
 
 def similar_text(history, articles, customers: Iterable[str], window_start: date, recent_days: int = 28,
-                 item_days: int = 14, neighbours: int = 20, max_distance: float = 1.0, tables: int = 4,
-                 bucket: float = 1.0) -> Dict[str, List[str]]:
-    """Articles whose text reads like each customer's recent ones (TF-IDF, neighbours by LSH).
+                 item_days: int = 14, neighbours: int = 20, min_cosine: float = 0.5) -> Dict[str, List[str]]:
+    """Articles whose text reads like each customer's recent ones: TF-IDF, then exact cosine.
 
     Each article's name, type, colour, pattern, section and description become a TF-IDF
-    vector scaled to length 1, so the Euclidean distance d between two vectors gives their
-    cosine similarity as 1 - d^2 / 2. Bucketed random projection (locality-sensitive
-    hashing) finds, for every article a scored customer bought in their last `recent_days`
-    days, its `neighbours` closest articles among those sold in the last `item_days` days
-    within `max_distance` (cosine at least 0.5 by default). A candidate scores the sum of its
-    cosines with the customer's articles; articles they already have are left out.
-    """
-    from pyspark.ml import Pipeline
-    from pyspark.ml.feature import (BucketedRandomProjectionLSH, HashingTF, IDF, Normalizer, RegexTokenizer,
-                                    StopWordsRemover)
-    from pyspark.sql import Window, functions as F
+    vector (Spark ML) scaled to length 1. For every article a scored customer bought in their
+    last `recent_days` days, its `neighbours` most similar articles among those sold in the
+    last `item_days` days (cosine at least `min_cosine`) come from a sparse matrix product in
+    blocks (SciPy). A candidate scores the sum of its cosines with the customer's articles;
+    articles they already have are left out.
 
+    Why not locality-sensitive hashing: the vectors have about 20 non-zero terms in 65,536
+    dimensions, so random projections put almost every article within a few thousandths of
+    the others, and Spark's bucketed random projection (which ORs its hash tables) cannot
+    keep neighbours together without also pairing a large share of unrelated articles: the
+    join turns into most of the cross product. The exact product over the ~50,000 articles
+    involved takes seconds.
+    """
+    import numpy as np
+    import pandas as pd
+    from pyspark.ml import Pipeline
+    from pyspark.ml.feature import HashingTF, IDF, Normalizer, RegexTokenizer, StopWordsRemover
+    from pyspark.sql import functions as F
+    from scipy import sparse
+
+    dims = 1 << 16
     text = articles.select("article_id", F.lower(F.concat_ws(" ", *[F.coalesce(F.col(c), F.lit("")) for c in TEXT_COLUMNS]))
                            .alias("text"))
-    vectors = Pipeline(stages=[
+    model = Pipeline(stages=[
         RegexTokenizer(inputCol="text", outputCol="words", pattern="[^a-z]+", minTokenLength=2),
         StopWordsRemover(inputCol="words", outputCol="terms"),
-        HashingTF(inputCol="terms", outputCol="tf", numFeatures=1 << 16),
+        HashingTF(inputCol="terms", outputCol="tf", numFeatures=dims),
         IDF(inputCol="tf", outputCol="tfidf", minDocFreq=2),
         Normalizer(inputCol="tfidf", outputCol="vec", p=2.0),
-    ]).fit(text).transform(text).select("article_id", "vec")
+    ]).fit(text)
 
     mine = only(recent(history, recent_days, window_start), customers).select("customer_id", "article_id").distinct()
-    sources = vectors.join(mine.select("article_id").distinct(), "article_id")
-    targets = vectors.join(recent(history, item_days, window_start).select("article_id").distinct(), "article_id")
-    lsh = BucketedRandomProjectionLSH(inputCol="vec", outputCol="hashes", bucketLength=bucket,
-                                      numHashTables=tables, seed=42).fit(vectors)
-    pairs = (lsh.approxSimilarityJoin(sources, targets, max_distance, distCol="d")
-             .select(F.col("datasetA.article_id").alias("source"), F.col("datasetB.article_id").alias("target"), "d")
-             .where(F.col("source") != F.col("target")))
-    nearest = (pairs.withColumn("r", F.row_number().over(Window.partitionBy("source").orderBy("d", "target")))
-               .where(F.col("r") <= neighbours).select("source", "target", (1 - F.col("d") ** 2 / 2).alias("cosine")))
-    owned = mine.select("customer_id", F.col("article_id").alias("target"))
-    scores = (mine.select("customer_id", F.col("article_id").alias("source")).join(nearest, "source")
-              .groupBy("customer_id", "target").agg(F.sum("cosine").alias("score"))
-              .join(owned, ["customer_id", "target"], "left_anti"))
-    return _top(scores, customers)
+    sources = {r.article_id for r in mine.select("article_id").distinct().collect()}
+    targets = {r.article_id for r in recent(history, item_days, window_start).select("article_id").distinct().collect()}
+    if not sources or not targets:
+        return {}
+    wanted = articles.sparkSession.createDataFrame([(a,) for a in sorted(sources | targets)], "article_id string")
+    rows = model.transform(text.join(F.broadcast(wanted), "article_id")).select("article_id", "vec").collect()
+    vec = {r.article_id: r.vec for r in rows}
+
+    def matrix(ids):
+        data, ind, ptr = [], [], [0]
+        for a in ids:
+            v = vec[a]
+            data.extend(v.values.tolist())
+            ind.extend(v.indices.tolist())
+            ptr.append(len(data))
+        return sparse.csr_matrix((np.array(data, dtype=np.float32), np.array(ind), np.array(ptr)), shape=(len(ids), dims))
+
+    src_ids = [a for a in sorted(sources) if a in vec]
+    tgt_ids = np.array([a for a in sorted(targets) if a in vec])
+    S, T = matrix(src_ids), matrix(list(tgt_ids)).T.tocsc()
+    keep = min(neighbours, len(tgt_ids))
+    pairs = []
+    for start in range(0, len(src_ids), 2048):
+        sims = (S[start:start + 2048] @ T).toarray()
+        block = src_ids[start:start + 2048]
+        for row, source in enumerate(block):
+            s = sims[row]
+            s[tgt_ids == source] = 0.0
+            top = np.argpartition(-s, keep - 1)[:keep]
+            for j in top[s[top] >= min_cosine]:
+                pairs.append((source, tgt_ids[j], float(s[j])))
+    if not pairs:
+        return {}
+    nearest = pd.DataFrame(pairs, columns=["source", "target", "cosine"])
+    own = pd.DataFrame(mine.collect(), columns=["customer_id", "source"])
+    scores = (own.merge(nearest, on="source").groupby(["customer_id", "target"], as_index=False)["cosine"].sum())
+    owned = set(zip(own.customer_id, own.source))
+    scores = scores[[(c, t) not in owned for c, t in zip(scores.customer_id, scores.target)]]
+    scores = scores.sort_values(["customer_id", "cosine", "target"], ascending=[True, False, True])
+    return {c: list(g.target.head(K)) for c, g in scores.groupby("customer_id", sort=False)}
 
 
 # ── blend ────────────────────────────────────────────────────────────────────

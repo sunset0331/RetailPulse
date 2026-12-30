@@ -103,7 +103,7 @@ def test_similar_text_finds_articles_described_alike(spark):
        "graphical_appearance_name string, section_name string, detail_desc string")
     history = _tx(spark, [(d, "me", "bought", 1), (d, "x", "twin", 1), (d, "x", "other", 1),
                           (d, "x", "pad1", 1), (d, "x", "pad2", 1)])
-    got = rec.similar_text(history, articles, ["me"], START, max_distance=1.2, tables=8, bucket=2.0)
+    got = rec.similar_text(history, articles, ["me"], START, min_cosine=0.3)
     assert got["me"][0] == "twin" and "bought" not in got["me"]
 
 
