@@ -515,3 +515,75 @@ def repeat_purchase(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "repeat_purchase.png", dpi=160)
     plt.close(fig)
     return out / "repeat_purchase.png"
+
+
+MODEL_NAMES = {"popularity": "Popularity", "repurchase": "Repurchase", "bought_together": "Bought together",
+               "als": "ALS", "similar_text": "Similar text", "blend": "Blend"}
+
+
+@chart
+def recommender_results(tables: Path, out: Path) -> Optional[Path]:
+    """MAP@12 of each recommender on the final week (tuning week as a marker), and by customer group."""
+    import json
+
+    import numpy as np
+    import pandas as pd
+
+    summary_path, table_path = MINING_DIR / "recommend" / "recommend.json", MINING_DIR / "recommend" / "map12.csv"
+    if not (summary_path.exists() and table_path.exists()):
+        return None
+    summary = json.loads(summary_path.read_text())
+    table = pd.read_csv(table_path)
+    final = table[(table.window == "final") & (table.group == "all")].set_index("model")
+    tune = table[(table.window == "tune") & (table.group == "all")].set_index("model")
+    models = [m for m in MODEL_NAMES if m in final.index]
+    if len(models) < 2:
+        return None
+    order = sorted(models, key=lambda m: final.loc[m, "map12"])
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"width_ratios": [1, 1.3]})
+
+    y = np.arange(len(order))
+    a.barh(y, [final.loc[m, "map12"] for m in order], height=0.6, color=SLOT[0], label="final week (scored once)")
+    a.scatter([tune.loc[m, "map12"] for m in order if m in tune.index], [i for i, m in enumerate(order) if m in tune.index],
+              s=40, color="white", edgecolors=INK_2, linewidths=1.5, zorder=3, label="tuning week")
+    right = max(final.map12.max(), tune.map12.max() if len(tune) else 0)
+    for i, m in enumerate(order):
+        end = max(final.loc[m, "map12"], tune.loc[m, "map12"] if m in tune.index else 0)
+        a.text(end + right * 0.04, i, f"{final.loc[m, 'map12']:.4f}", va="center", color=INK_2, fontsize=8)
+    a.set_yticks(y, [MODEL_NAMES[m] for m in order])
+    a.set_xlim(0, right * 1.3)
+    a.set_xlabel("MAP@12")
+    a.set_title("Each recommender alone, and blended")
+    a.legend(loc="lower right", fontsize=8)
+    a.grid(axis="y", visible=False)
+
+    groups = ["active", "lapsed", "new"]
+    sizes = summary["results"]["final"]["group_sizes"]
+    total = sum(sizes.values()) or 1
+    by = table[(table.window == "final") & (table.group.isin(groups))]
+    x = np.arange(len(models))
+    width = 0.26
+    for j, g in enumerate(groups):
+        vals = [by[(by.model == m) & (by.group == g)].map12.iloc[0] if len(by[(by.model == m) & (by.group == g)]) else 0
+                for m in models]
+        b.bar(x + (j - 1) * width, [v if v == v else 0 for v in vals], width=width, color=SLOT[j],
+              label=f"{g} ({100 * sizes.get(g, 0) / total:.0f}% of buyers)")
+    b.set_xticks(x, [MODEL_NAMES[m] for m in models], rotation=20, ha="right")
+    b.set_ylabel("MAP@12")
+    b.set_title("By customer group, final week")
+    b.legend(loc="upper left", fontsize=8)
+    b.grid(axis="x", visible=False)
+
+    w = summary["windows"]
+    weights = summary["results"]["final"].get("blend_weights") or {}
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.text(0.01, 0.01,
+             f"Final week {w['final']['start']} to {w['final']['end']}: {summary['results']['final']['customers']:,} buyers, "
+             f"12 articles each, every list filled with popularity. Active: bought in the 4 weeks before; lapsed: earlier; "
+             f"new: never.\nBlend weights, tuned on {w['tune']['start']} to {w['tune']['end']}: "
+             + ", ".join(f"{MODEL_NAMES.get(k, k)} {v:g}" for k, v in weights.items()) + ".",
+             color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "recommender_results.png", dpi=160)
+    plt.close(fig)
+    return out / "recommender_results.png"
