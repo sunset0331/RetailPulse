@@ -15,6 +15,10 @@ import runpy
 import tarfile
 
 STEPS = ("bronze", "silver", "mining")
+# Which run_mining.py steps to run; None runs them all. Steps whose results are already
+# committed can be left out: each one reads only the silver tables, so they do not depend
+# on each other.
+MINING_STEPS = "recommend"
 RUNNER = "kaggle/lakehouse/run.py"
 
 
@@ -31,4 +35,4 @@ def runner() -> str:
 
 
 if __name__ == "__main__":
-    runpy.run_path(runner())["main"](steps=STEPS)
+    runpy.run_path(runner())["main"](steps=STEPS, mining_steps=MINING_STEPS)
