@@ -182,3 +182,121 @@ def evaluate(predictions: Mapping[str, Sequence[str]], truth: Mapping[str, Seque
         sub = {c: items for c, items in truth.items() if groups.get(c) == g}
         out["by_group"][g] = {"customers": len(sub), "map12": round(map_at_k(full, sub), 5) if sub else None}
     return out
+
+
+# ── ALS ──────────────────────────────────────────────────────────────────────
+
+def als(history, customers: Iterable[str], window_start: date, days: int = 84, item_days: int = 14, rank: int = 64,
+        reg: float = 0.05, alpha: float = 40.0, iters: int = 10, seed: int = 42) -> Dict[str, List[str]]:
+    """Spark MLlib ALS on implicit feedback: a customer's confidence in an article grows with the units bought.
+
+    Trained on the last `days` days of history. Candidates are the articles sold in the last
+    `item_days` days (what is still on sale); each scored customer's factors are multiplied by
+    theirs in NumPy blocks and the 12 highest kept. Customers who bought nothing in those
+    `days` days have no factors and fall back to popularity.
+    """
+    import numpy as np
+    from pyspark.ml.feature import StringIndexer
+    from pyspark.ml.recommendation import ALS
+    from pyspark.sql import functions as F
+
+    inter = (recent(history, days, window_start).groupBy("customer_id", "article_id")
+             .agg(F.sum("quantity").cast("float").alias("units")))
+    users = StringIndexer(inputCol="customer_id", outputCol="u").fit(inter)
+    items = StringIndexer(inputCol="article_id", outputCol="i").fit(inter)
+    data = items.transform(users.transform(inter)).select(F.col("u").cast("int"), F.col("i").cast("int"), "units")
+    model = ALS(rank=rank, regParam=reg, alpha=alpha, maxIter=iters, implicitPrefs=True, userCol="u", itemCol="i",
+                ratingCol="units", coldStartStrategy="drop", seed=seed).fit(data)
+
+    user_index = {c: i for i, c in enumerate(users.labelsArray[0])}
+    item_index = {a: i for i, a in enumerate(items.labelsArray[0])}
+    wanted = {user_index[c]: c for c in set(customers) if c in user_index}
+    on_sale = {r.article_id for r in recent(history, item_days, window_start).select("article_id").distinct().collect()}
+    candidates = {item_index[a]: a for a in on_sale if a in item_index}
+    spark = history.sparkSession
+    pick = lambda frame, ids: frame.join(F.broadcast(spark.createDataFrame([(int(i),) for i in ids], "id int")), "id")  # noqa: E731
+    u_rows = pick(model.userFactors, wanted).collect()
+    i_rows = pick(model.itemFactors, candidates).collect()
+    if not u_rows or not i_rows:
+        return {}
+    U = np.array([r.features for r in u_rows], dtype=np.float32)
+    V = np.array([r.features for r in i_rows], dtype=np.float32)
+    u_names = [wanted[r.id] for r in u_rows]
+    i_names = np.array([candidates[r.id] for r in i_rows])
+    k = min(K, len(i_names))
+    out = {}
+    for start in range(0, len(U), 4096):
+        s = U[start:start + 4096] @ V.T
+        top = np.argpartition(-s, k - 1, axis=1)[:, :k]
+        order = np.take_along_axis(top, np.argsort(-np.take_along_axis(s, top, axis=1), axis=1), axis=1)
+        for name, row in zip(u_names[start:start + 4096], order):
+            out[name] = list(i_names[row])
+    return out
+
+
+# ── similar text ─────────────────────────────────────────────────────────────
+
+TEXT_COLUMNS = ("prod_name", "product_type_name", "colour_group_name", "graphical_appearance_name", "section_name",
+                "detail_desc")
+
+
+def similar_text(history, articles, customers: Iterable[str], window_start: date, recent_days: int = 28,
+                 item_days: int = 14, neighbours: int = 20, max_distance: float = 1.0, tables: int = 4,
+                 bucket: float = 1.0) -> Dict[str, List[str]]:
+    """Articles whose text reads like each customer's recent ones (TF-IDF, neighbours by LSH).
+
+    Each article's name, type, colour, pattern, section and description become a TF-IDF
+    vector scaled to length 1, so the Euclidean distance d between two vectors gives their
+    cosine similarity as 1 - d^2 / 2. Bucketed random projection (locality-sensitive
+    hashing) finds, for every article a scored customer bought in their last `recent_days`
+    days, its `neighbours` closest articles among those sold in the last `item_days` days
+    within `max_distance` (cosine at least 0.5 by default). A candidate scores the sum of its
+    cosines with the customer's articles; articles they already have are left out.
+    """
+    from pyspark.ml import Pipeline
+    from pyspark.ml.feature import (BucketedRandomProjectionLSH, HashingTF, IDF, Normalizer, RegexTokenizer,
+                                    StopWordsRemover)
+    from pyspark.sql import Window, functions as F
+
+    text = articles.select("article_id", F.lower(F.concat_ws(" ", *[F.coalesce(F.col(c), F.lit("")) for c in TEXT_COLUMNS]))
+                           .alias("text"))
+    vectors = Pipeline(stages=[
+        RegexTokenizer(inputCol="text", outputCol="words", pattern="[^a-z]+", minTokenLength=2),
+        StopWordsRemover(inputCol="words", outputCol="terms"),
+        HashingTF(inputCol="terms", outputCol="tf", numFeatures=1 << 16),
+        IDF(inputCol="tf", outputCol="tfidf", minDocFreq=2),
+        Normalizer(inputCol="tfidf", outputCol="vec", p=2.0),
+    ]).fit(text).transform(text).select("article_id", "vec")
+
+    mine = only(recent(history, recent_days, window_start), customers).select("customer_id", "article_id").distinct()
+    sources = vectors.join(mine.select("article_id").distinct(), "article_id")
+    targets = vectors.join(recent(history, item_days, window_start).select("article_id").distinct(), "article_id")
+    lsh = BucketedRandomProjectionLSH(inputCol="vec", outputCol="hashes", bucketLength=bucket,
+                                      numHashTables=tables, seed=42).fit(vectors)
+    pairs = (lsh.approxSimilarityJoin(sources, targets, max_distance, distCol="d")
+             .select(F.col("datasetA.article_id").alias("source"), F.col("datasetB.article_id").alias("target"), "d")
+             .where(F.col("source") != F.col("target")))
+    nearest = (pairs.withColumn("r", F.row_number().over(Window.partitionBy("source").orderBy("d", "target")))
+               .where(F.col("r") <= neighbours).select("source", "target", (1 - F.col("d") ** 2 / 2).alias("cosine")))
+    owned = mine.select("customer_id", F.col("article_id").alias("target"))
+    scores = (mine.select("customer_id", F.col("article_id").alias("source")).join(nearest, "source")
+              .groupBy("customer_id", "target").agg(F.sum("cosine").alias("score"))
+              .join(owned, ["customer_id", "target"], "left_anti"))
+    return _top(scores, customers)
+
+
+# ── blend ────────────────────────────────────────────────────────────────────
+
+def blend(lists: Mapping[str, Mapping[str, Sequence[str]]], weights: Mapping[str, float], customers: Iterable[str],
+          fallback: Sequence[str], c: float = 10.0, k: int = K) -> Dict[str, List[str]]:
+    """Weighted reciprocal-rank fusion: an article scores sum(weight / (rank + c)) over the models
+    that list it for the customer; the 12 best are kept, then popularity fills any gap."""
+    out = {}
+    for cust in customers:
+        score: Dict[str, float] = {}
+        for model, w in weights.items():
+            for rank, item in enumerate(lists.get(model, {}).get(cust, ()), start=1):
+                score[item] = score.get(item, 0.0) + w / (rank + c)
+        ranked = sorted(score, key=lambda item: (-score[item], item))
+        out[cust] = fill(ranked, fallback, k)
+    return out
