@@ -655,7 +655,7 @@ def weekly_forecast(tables: Path, out: Path) -> Optional[Path]:
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.text(0.01, 0.01,
              f"Retail weeks (Wednesday to Tuesday) {w['first']} to {w['last']}; departments selling in at least "
-             f"{100 * summary['min_coverage']:.0f}% of weeks ({100 * (summary['departments']['share_of_units'] or 0):.0f}% "
+             f"{100 * summary['min_coverage']:.0f}% of weeks ({100 * (summary['departments']['share_of_units'] or 0):.1f}% "
              f"of all units). Dots: weeks where at least 10% of departments move with |robust z| >= "
              f"{summary['unusual']['z_flag']:g}\n(blue up, red down), labelled from a calendar of known events. WAPE: "
              f"total absolute error over total units, all departments and origins.", color=INK_2, fontsize=8, va="bottom")
