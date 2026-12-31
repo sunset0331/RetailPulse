@@ -1,0 +1,13 @@
+model,horizon,wape,mase,forecasts
+gradient_boosting,1,0.1967,0.5791,3012
+naive,1,0.2224,0.644,3012
+seasonal_naive,1,0.3756,1.4461,3012
+gradient_boosting,2,0.2649,0.7562,2761
+naive,2,0.3234,0.9094,2761
+seasonal_naive,2,0.3802,1.4341,2761
+gradient_boosting,3,0.3072,0.8416,2510
+naive,3,0.3844,1.0467,2510
+seasonal_naive,3,0.375,1.4267,2510
+gradient_boosting,4,0.3056,0.8709,2259
+naive,4,0.4433,1.1761,2259
+seasonal_naive,4,0.3643,1.4076,2259

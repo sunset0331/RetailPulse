@@ -1,0 +1,39 @@
+{
+  "last_day": "2020-09-22",
+  "windows": {
+    "recommender_tune": {
+      "name": "recommender_tune",
+      "history_end": "2020-09-09",
+      "start": "2020-09-09",
+      "end": "2020-09-15",
+      "days": "7"
+    },
+    "recommender_final": {
+      "name": "recommender_final",
+      "history_end": "2020-09-16",
+      "start": "2020-09-16",
+      "end": "2020-09-22",
+      "days": "7"
+    },
+    "classifier_train": {
+      "name": "classifier_train",
+      "history_end": "2020-07-29",
+      "start": "2020-07-29",
+      "end": "2020-08-25",
+      "days": "28"
+    },
+    "classifier_test": {
+      "name": "classifier_test",
+      "history_end": "2020-08-26",
+      "start": "2020-08-26",
+      "end": "2020-09-22",
+      "days": "28"
+    }
+  },
+  "steps": [
+    "forecast"
+  ],
+  "seconds": {
+    "forecast": 131.6
+  }
+}
