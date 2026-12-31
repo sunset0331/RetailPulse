@@ -587,3 +587,78 @@ def recommender_results(tables: Path, out: Path) -> Optional[Path]:
     fig.savefig(out / "recommender_results.png", dpi=160)
     plt.close(fig)
     return out / "recommender_results.png"
+
+
+@chart
+def weekly_forecast(tables: Path, out: Path) -> Optional[Path]:
+    """Total weekly units with the company-wide unusual weeks, and forecast error by horizon."""
+    import json
+
+    import pandas as pd
+
+    d = MINING_DIR / "forecast"
+    paths = [d / n for n in ("forecast.json", "weekly_departments.csv", "scores.csv", "unusual_weeks.csv")]
+    if not all(p.exists() for p in paths[:3]):
+        return None
+    summary = json.loads(paths[0].read_text())
+    weekly = pd.read_csv(paths[1], parse_dates=["week"]).groupby("week").units.sum()
+    scores = pd.read_csv(paths[2])
+    unusual = pd.read_csv(paths[3], parse_dates=["week"]) if paths[3].exists() and paths[3].stat().st_size > 1 else pd.DataFrame()
+    if len(weekly) < 8 or scores.empty:
+        return None
+    plt = pyplot()
+    fig, (a, b) = plt.subplots(1, 2, figsize=(12, 4.8), gridspec_kw={"width_ratios": [1.7, 1]})
+
+    a.plot(weekly.index, weekly.values / 1e3, color=SLOT[0], linewidth=1.8)
+    a.fill_between(weekly.index, weekly.values / 1e3, color=SLOT[0], alpha=0.08)
+    if len(unusual):
+        for _, row in unusual.iterrows():
+            colour = UP if row.up >= row.down else DOWN
+            y = weekly.get(row.week, None)
+            if y is None:
+                continue
+            a.scatter([row.week], [y / 1e3], s=46, color=colour, edgecolors="white", linewidths=1.2, zorder=3)
+        labelled = unusual.drop_duplicates("label")
+        for k, (_, row) in enumerate(labelled.iterrows()):
+            y = weekly.get(row.week, None)
+            if y is None:
+                continue
+            text = row.label.split(" (")[0]
+            a.annotate(text, (row.week, y / 1e3), xytext=(0, 14 if k % 2 == 0 else -18), textcoords="offset points",
+                       ha="center", fontsize=7.5, color=INK_2)
+    import matplotlib.dates as mdates
+
+    locator = mdates.AutoDateLocator(maxticks=8)
+    a.xaxis.set_major_locator(locator)
+    a.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
+    a.set_ylabel("Units sold per week (thousands)")
+    a.set_title(f"Weekly units, {summary['departments']['kept']} departments, with company-wide unusual weeks")
+    a.set_ylim(bottom=0)
+
+    names = {"naive": "Naive (last week)", "seasonal_naive": "Seasonal naive (a year ago)",
+             "gradient_boosting": "Gradient boosting"}
+    colours = {"naive": INK_2, "seasonal_naive": SLOT[2], "gradient_boosting": SLOT[0]}
+    for model, label in names.items():
+        s = scores[scores.model == model].sort_values("horizon")
+        if s.empty:
+            continue
+        b.plot(s.horizon, 100 * s.wape, marker="o", markersize=5, color=colours[model], label=label,
+               linestyle="--" if model == "naive" else "-")
+    b.set_xticks(sorted(scores.horizon.unique()), [f"{h} wk" for h in sorted(scores.horizon.unique())])
+    b.set_xlabel("Weeks ahead")
+    b.set_ylabel("WAPE, % (lower is better)")
+    b.set_title("Forecast error by horizon (last 12 origins)")
+    b.legend(loc="lower right", fontsize=8)
+    b.set_ylim(bottom=0)
+
+    w = summary["weeks"]
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.text(0.01, 0.01,
+             f"Retail weeks (Wednesday to Tuesday) {w['first']} to {w['last']}; departments selling in at least "
+             f"{100 * summary['min_coverage']:.0f}% of weeks ({100 * (summary['departments']['share_of_units'] or 0):.0f}% "
+             f"of all units). Dots: weeks where at least 10% of departments move with |robust z| >= "
+             f"{summary['unusual']['z_flag']:g}\n(blue up, red down), labelled from a calendar of known events. WAPE: "
+             f"total absolute error over total units, all departments and origins.", color=INK_2, fontsize=8, va="bottom")
+    fig.savefig(out / "weekly_forecast.png", dpi=160)
+    plt.close(fig)
+    return out / "weekly_forecast.png"
