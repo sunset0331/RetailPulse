@@ -572,7 +572,7 @@ def recommender_results(tables: Path, out: Path) -> Optional[Path]:
     b.set_xticks(x, [MODEL_NAMES[m] for m in models], rotation=20, ha="right")
     b.set_ylabel("MAP@12")
     b.set_title("By customer group, final week")
-    b.legend(loc="upper left", fontsize=8)
+    b.legend(loc="upper center", fontsize=8)
     b.grid(axis="x", visible=False)
 
     w = summary["windows"]
