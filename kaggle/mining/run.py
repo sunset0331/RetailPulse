@@ -18,7 +18,7 @@ STEPS = ("bronze", "silver", "mining")
 # Which run_mining.py steps to run; None runs them all. Steps whose results are already
 # committed can be left out: each one reads only the silver tables, so they do not depend
 # on each other.
-MINING_STEPS = "recommend"
+MINING_STEPS = "forecast"
 RUNNER = "kaggle/lakehouse/run.py"
 
 

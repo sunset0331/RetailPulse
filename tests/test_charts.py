@@ -96,13 +96,27 @@ def tables(tmp_path):
             rows.append((window, model, "all", 1000, base + shift))
             rows += [(window, model, g, n, base * f) for g, n, f in (("active", 600, 1.3), ("lapsed", 300, 0.6), ("new", 100, 0.3))]
     pd.DataFrame(rows, columns=["window", "model", "group", "customers", "map12"]).to_csv(recd / "map12.csv", index=False)
+    fcd = tmp_path / "mining" / "forecast"
+    fcd.mkdir()
+    (fcd / "forecast.json").write_text(json.dumps({
+        "departments": {"kept": 2, "share_of_units": 0.95}, "weeks": {"first": "2018-09-26", "last": "2020-09-16"},
+        "min_coverage": 0.9, "unusual": {"z_flag": 3.5}}))
+    wk = pd.date_range("2019-01-02", periods=20, freq="7D")
+    pd.DataFrame({"department_no": [1] * 20 + [2] * 20, "department_name": ["a"] * 20 + ["b"] * 20,
+                  "week": list(wk) * 2, "units": list(range(100, 120)) * 2}).to_csv(fcd / "weekly_departments.csv", index=False)
+    pd.DataFrame([(m, h, w, 1.0, 10) for m, base in (("naive", 0.3), ("seasonal_naive", 0.35), ("gradient_boosting", 0.25))
+                  for h, w in ((1, base), (2, base + 0.02), (3, base + 0.03), (4, base + 0.04))],
+                 columns=["model", "horizon", "wape", "mase", "forecasts"]).to_csv(fcd / "scores.csv", index=False)
+    pd.DataFrame({"week": [wk[5], wk[12]], "departments_flagged": [2, 2], "share": [1.0, 1.0], "up": [2, 0],
+                  "down": [0, 2], "total_units": [210, 230], "label": ["Black Friday", "unexplained"]}).to_csv(
+        fcd / "unusual_weeks.csv", index=False)
     charts.MINING_DIR = tmp_path / "mining"
     return d
 
 
 def test_every_chart_draws(tables, tmp_path):
     written = charts.draw_all(tables, tmp_path / "charts")
-    assert set(written) == set(charts.CHARTS) and len(written) == 12
+    assert set(written) == set(charts.CHARTS) and len(written) == 13
     for name, path in written.items():
         assert path is not None and path.stat().st_size > 10_000, name
 
@@ -112,5 +126,5 @@ def test_charts_without_enough_data_are_skipped(tables, tmp_path):
         tables / "business_yoy_index_group.csv", index=False)
     charts.CONCEPTS_DIR = charts.MINING_DIR = tmp_path / "nowhere"
     names = ["yoy_growth", "bought_together", "spark_concepts", "basket_rules", "customer_segments", "repeat_purchase",
-             "recommender_results"]
+             "recommender_results", "weekly_forecast"]
     assert charts.draw_all(tables, tmp_path / "charts", names) == {n: None for n in names}

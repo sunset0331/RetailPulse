@@ -131,3 +131,26 @@ def test_run_mining_recommend_step(spark, tmp_path):
     assert set(summary["results"]["final"]["blend_weights"]) <= {"repurchase", "bought_together", "als", "similar_text"}
     table = pd.read_csv(out / "recommend" / "map12.csv")
     assert len(table) == 2 * 6 * 4                                                # windows x models x (all + 3 groups)
+
+
+def test_run_mining_forecast_step(spark, tmp_path):
+    raw, lake = write_raw(tmp_path / "raw"), tmp_path / "lake"
+    _regulars(raw)
+    for name in ("articles", "transactions"):
+        bronze.load(spark, str(raw), str(lake / "bronze"), name, "b1")
+    read = lambda n: spark.read.format("delta").load(str(lake / "bronze" / n))  # noqa: E731
+    silver.articles(read("articles")).write.format("delta").save(str(lake / "silver/articles"))
+    silver.transactions(read("transactions")).write.format("delta").partitionBy("year_month") \
+        .save(str(lake / "silver/transactions"))
+
+    out = tmp_path / "out"
+    done = subprocess.run([sys.executable, str(ROOT / "scripts/run_mining.py"), "--lake", str(lake), "--out", str(out),
+                           "--memory", "1g", "--steps", "forecast"], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout[-3000:] + done.stderr[-3000:]
+    summary = json.loads((out / "forecast" / "forecast.json").read_text())
+    assert summary["departments"]["kept"] == 2 and summary["departments"]["share_of_units"] == 1.0
+    assert summary["weeks"]["first"] == "2020-01-01"                # a Wednesday: the first week is complete and kept
+    assert {r["model"] for r in summary["scores"]} == {"naive", "seasonal_naive", "gradient_boosting"}
+    for name in ("weekly_departments.csv", "backtest.csv", "scores.csv"):
+        assert (out / "forecast" / name).stat().st_size > 0, name
+    assert len(pd.read_csv(out / "forecast" / "scores.csv")) == 3 * 4

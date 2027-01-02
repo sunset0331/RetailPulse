@@ -20,6 +20,10 @@ run and their seconds.
          and the week after 16 Sep (final, scored once): popularity, repurchase, bought
          together, ALS, similar text, and their blend: recommend.json, map12.csv (by
          window, model and customer group)
+  forecast  weekly units per department, forecast 1 to 4 weeks ahead from each of the last
+         12 origins (naive, seasonal naive, gradient boosting), and unusual weeks:
+         forecast.json, scores.csv (WAPE and MASE by model and horizon), backtest.csv,
+         weekly_departments.csv, unusual_weeks.csv
 """
 
 import argparse
@@ -32,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from retailpulse import features, recommend, repeat, rules, segments, split  # noqa: E402
+from retailpulse import features, forecast, recommend, repeat, rules, segments, split  # noqa: E402
 from retailpulse.spark import session  # noqa: E402
 
 HIGHLIGHT_SUPPORT = 0.002   # highlights skip rules in fewer than 0.2 % of baskets (all are in rules.csv)
@@ -225,7 +229,47 @@ def recommend_step(spark, tx, articles, out: Path, args) -> dict:
     return summary
 
 
-STEPS = {"rules": rules_step, "segments": segments_step, "repeat": repeat_step, "recommend": recommend_step}
+def forecast_step(spark, tx, articles, out: Path, args) -> dict:
+    import pandas as pd
+    from pyspark.sql import functions as F
+
+    series = forecast.weekly(tx, articles)
+    first = tx.agg(F.min("purchase_date")).first()[0]
+    grid, names = forecast.complete(series, first)
+    print(f"forecast: {len(grid)} departments x {grid.shape[1]} weeks", flush=True)
+    predictions = forecast.backtest(grid)
+    table = forecast.scores(predictions)
+    weeks, flags = forecast.unusual_weeks(grid)
+
+    out.mkdir(parents=True, exist_ok=True)
+    long = grid.stack().rename("units").reset_index().rename(columns={"level_1": "week"})
+    long.columns = ["department_no", "week", "units"]
+    long.insert(1, "department_name", long.department_no.map(names))
+    long.to_csv(out / "weekly_departments.csv", index=False)
+    predictions.to_csv(out / "backtest.csv", index=False)
+    table.to_csv(out / "scores.csv", index=False)
+    weeks.to_csv(out / "unusual_weeks.csv", index=False)
+    wape = table.pivot(index="horizon", columns="model", values="wape")
+    kept_units = float(grid.to_numpy().sum())
+    in_grid = pd.to_datetime(series.week).dt.date >= grid.columns[0]          # the same weeks the grid covers
+    all_units = float(series[in_grid].units.sum())
+    summary = {
+        "departments": {"kept": int(len(grid)), "all": int(series.department_no.nunique()),
+                        "share_of_units": round(kept_units / all_units, 4) if all_units else None},
+        "weeks": {"count": int(grid.shape[1]), "first": str(grid.columns[0]), "last": str(grid.columns[-1])},
+        "origins": forecast.ORIGINS, "horizons": list(forecast.HORIZONS), "min_coverage": forecast.MIN_COVERAGE,
+        "scores": table.to_dict("records"),
+        "best_by_horizon": {str(h): wape.loc[h].idxmin() for h in wape.index},
+        "unusual": {"z_flag": forecast.Z_FLAG, "department_weeks_flagged": int(flags.to_numpy().sum()),
+                    "share_of_department_weeks": round(float(flags.to_numpy().mean()), 4),
+                    "company_wide_weeks": weeks.assign(week=weeks.week.astype(str)).to_dict("records") if len(weeks) else []},
+    }
+    (out / "forecast.json").write_text(json.dumps(summary, indent=2, default=str))
+    return summary
+
+
+STEPS = {"rules": rules_step, "segments": segments_step, "repeat": repeat_step, "recommend": recommend_step,
+         "forecast": forecast_step}
 
 
 def main() -> None:

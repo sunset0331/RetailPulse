@@ -7,4 +7,5 @@ pandas==2.3.3          # PySpark 4.3 does not fully support pandas 3 yet
 pyarrow==26.0.1
 matplotlib==3.11.2     # README charts (scripts/make_charts.py)
 scipy==1.18.1          # sparse cosine for the text-similarity recommender
+scikit-learn==1.10.0   # weekly forecast (gradient boosting on the department series)
 pytest==9.2.0

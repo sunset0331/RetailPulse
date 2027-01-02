@@ -1,0 +1,128 @@
+{
+  "departments": {
+    "kept": 251,
+    "all": 299,
+    "share_of_units": 0.9954
+  },
+  "weeks": {
+    "count": 104,
+    "first": "2018-09-26",
+    "last": "2020-09-16"
+  },
+  "origins": 12,
+  "horizons": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "min_coverage": 0.9,
+  "scores": [
+    {
+      "model": "gradient_boosting",
+      "horizon": 1,
+      "wape": 0.1967,
+      "mase": 0.5791,
+      "forecasts": 3012
+    },
+    {
+      "model": "naive",
+      "horizon": 1,
+      "wape": 0.2224,
+      "mase": 0.644,
+      "forecasts": 3012
+    },
+    {
+      "model": "seasonal_naive",
+      "horizon": 1,
+      "wape": 0.3756,
+      "mase": 1.4461,
+      "forecasts": 3012
+    },
+    {
+      "model": "gradient_boosting",
+      "horizon": 2,
+      "wape": 0.2649,
+      "mase": 0.7562,
+      "forecasts": 2761
+    },
+    {
+      "model": "naive",
+      "horizon": 2,
+      "wape": 0.3234,
+      "mase": 0.9094,
+      "forecasts": 2761
+    },
+    {
+      "model": "seasonal_naive",
+      "horizon": 2,
+      "wape": 0.3802,
+      "mase": 1.4341,
+      "forecasts": 2761
+    },
+    {
+      "model": "gradient_boosting",
+      "horizon": 3,
+      "wape": 0.3072,
+      "mase": 0.8416,
+      "forecasts": 2510
+    },
+    {
+      "model": "naive",
+      "horizon": 3,
+      "wape": 0.3844,
+      "mase": 1.0467,
+      "forecasts": 2510
+    },
+    {
+      "model": "seasonal_naive",
+      "horizon": 3,
+      "wape": 0.375,
+      "mase": 1.4267,
+      "forecasts": 2510
+    },
+    {
+      "model": "gradient_boosting",
+      "horizon": 4,
+      "wape": 0.3056,
+      "mase": 0.8709,
+      "forecasts": 2259
+    },
+    {
+      "model": "naive",
+      "horizon": 4,
+      "wape": 0.4433,
+      "mase": 1.1761,
+      "forecasts": 2259
+    },
+    {
+      "model": "seasonal_naive",
+      "horizon": 4,
+      "wape": 0.3643,
+      "mase": 1.4076,
+      "forecasts": 2259
+    }
+  ],
+  "best_by_horizon": {
+    "1": "gradient_boosting",
+    "2": "gradient_boosting",
+    "3": "gradient_boosting",
+    "4": "gradient_boosting"
+  },
+  "unusual": {
+    "z_flag": 3.5,
+    "department_weeks_flagged": 295,
+    "share_of_department_weeks": 0.0113,
+    "company_wide_weeks": [
+      {
+        "week": "2019-11-27",
+        "departments_flagged": 80,
+        "share": 0.319,
+        "up": 80,
+        "down": 0,
+        "total_units": 517087.0,
+        "label": "Black Friday"
+      }
+    ]
+  }
+}
