@@ -1,0 +1,13 @@
+{
+  "commit": "3c5c556587626cae85e61c4ad8b1339ec110cb31",
+  "steps": [
+    "bronze",
+    "silver",
+    "mining"
+  ],
+  "java": 21,
+  "ram_gb": 31,
+  "cpus": 4,
+  "install_minutes": 5.0,
+  "total_minutes": 61.3
+}

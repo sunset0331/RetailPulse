@@ -82,13 +82,27 @@ def tables(tmp_path):
             rows.append((model, dcl, 100, round(100 * rate), rate, None if model == "recency_rule" else rate * 0.95))
     pd.DataFrame(rows, columns=["model", "decile", "customers", "buyers", "buy_rate", "mean_score"]).to_csv(
         rep / "deciles.csv", index=False)
+    recd = tmp_path / "mining" / "recommend"
+    recd.mkdir()
+    (recd / "recommend.json").write_text(json.dumps({
+        "windows": {"tune": {"start": "2020-09-09", "end": "2020-09-15"},
+                    "final": {"start": "2020-09-16", "end": "2020-09-22"}},
+        "results": {"final": {"customers": 1000, "group_sizes": {"active": 600, "lapsed": 300, "new": 100},
+                              "blend_weights": {"repurchase": 2.0, "als": 1.0}}}}))
+    rows = []
+    for window, shift in (("tune", 0.001), ("final", 0.0)):
+        for model, base in (("popularity", 0.008), ("repurchase", 0.02), ("bought_together", 0.012), ("als", 0.015),
+                            ("similar_text", 0.011), ("blend", 0.025)):
+            rows.append((window, model, "all", 1000, base + shift))
+            rows += [(window, model, g, n, base * f) for g, n, f in (("active", 600, 1.3), ("lapsed", 300, 0.6), ("new", 100, 0.3))]
+    pd.DataFrame(rows, columns=["window", "model", "group", "customers", "map12"]).to_csv(recd / "map12.csv", index=False)
     charts.MINING_DIR = tmp_path / "mining"
     return d
 
 
 def test_every_chart_draws(tables, tmp_path):
     written = charts.draw_all(tables, tmp_path / "charts")
-    assert set(written) == set(charts.CHARTS) and len(written) == 11
+    assert set(written) == set(charts.CHARTS) and len(written) == 12
     for name, path in written.items():
         assert path is not None and path.stat().st_size > 10_000, name
 
@@ -97,5 +111,6 @@ def test_charts_without_enough_data_are_skipped(tables, tmp_path):
     pd.DataFrame(columns=["index_group_name", "revenue_oct18_sep19", "revenue_oct19_sep20", "growth"]).to_csv(
         tables / "business_yoy_index_group.csv", index=False)
     charts.CONCEPTS_DIR = charts.MINING_DIR = tmp_path / "nowhere"
-    names = ["yoy_growth", "bought_together", "spark_concepts", "basket_rules", "customer_segments", "repeat_purchase"]
+    names = ["yoy_growth", "bought_together", "spark_concepts", "basket_rules", "customer_segments", "repeat_purchase",
+             "recommender_results"]
     assert charts.draw_all(tables, tmp_path / "charts", names) == {n: None for n in names}

@@ -68,7 +68,8 @@ def java_major() -> int:
         return 0
 
 
-def main(steps=STEPS) -> None:
+def main(steps=STEPS, mining_steps=None) -> None:
+    """mining_steps: comma-separated run_mining.py steps; None runs them all."""
     start = time.time()
     os.makedirs(OUT, exist_ok=True)
     commit = fetch_code()
@@ -90,7 +91,8 @@ def main(steps=STEPS) -> None:
         "warehouse": f"{PY} scripts/run_warehouse.py --lake /tmp/lake --duckdb /tmp/retailpulse.duckdb --out {OUT} "
                      f"--memory {max(mem_gb - 8, 4)}GB",
         "concepts": f"{PY} scripts/run_concepts.py --lake /tmp/lake --out {OUT}/concepts --memory {memory}",
-        "mining": f"{PY} scripts/run_mining.py --lake /tmp/lake --out {OUT}/mining --memory {memory}",
+        "mining": f"{PY} scripts/run_mining.py --lake /tmp/lake --out {OUT}/mining --memory {memory}"
+                  + (f" --steps {mining_steps}" if mining_steps else ""),
     }
     for step in steps:
         sh(commands[step])

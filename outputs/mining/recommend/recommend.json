@@ -1,0 +1,294 @@
+{
+  "windows": {
+    "tune": {
+      "name": "recommender_tune",
+      "history_end": "2020-09-09",
+      "start": "2020-09-09",
+      "end": "2020-09-15",
+      "days": "7"
+    },
+    "final": {
+      "name": "recommender_final",
+      "history_end": "2020-09-16",
+      "start": "2020-09-16",
+      "end": "2020-09-22",
+      "days": "7"
+    }
+  },
+  "k": 12,
+  "active_days": 28,
+  "results": {
+    "tune": {
+      "customers": 72019,
+      "group_sizes": {
+        "active": 32414,
+        "lapsed": 34210,
+        "new": 5395
+      },
+      "models": {
+        "popularity": {
+          "customers": 72019,
+          "map12": 0.0066,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.00675
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.0065
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 1.0,
+          "seconds": 0.0
+        },
+        "repurchase": {
+          "customers": 72019,
+          "map12": 0.02459,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.04671
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.0065
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 0.4501,
+          "seconds": 9.7
+        },
+        "bought_together": {
+          "customers": 72019,
+          "map12": 0.01083,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.01614
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.0065
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 0.4468,
+          "seconds": 125.1
+        },
+        "als": {
+          "customers": 72019,
+          "map12": 0.01315,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.02065
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.00712
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 0.73,
+          "seconds": 724.6
+        },
+        "similar_text": {
+          "customers": 72019,
+          "map12": 0.00875,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.01151
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.0065
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 0.4479,
+          "seconds": 51.1
+        },
+        "blend": {
+          "customers": 72019,
+          "map12": 0.02693,
+          "by_group": {
+            "active": {
+              "customers": 32414,
+              "map12": 0.05126
+            },
+            "lapsed": {
+              "customers": 34210,
+              "map12": 0.00712
+            },
+            "new": {
+              "customers": 5395,
+              "map12": 0.00639
+            }
+          },
+          "coverage": 1.0,
+          "seconds": null
+        }
+      },
+      "blend_weights": {
+        "repurchase": 4.0,
+        "bought_together": 1.0,
+        "als": 0.25,
+        "similar_text": 0.25
+      }
+    },
+    "final": {
+      "customers": 68984,
+      "group_sizes": {
+        "active": 31095,
+        "lapsed": 32317,
+        "new": 5572
+      },
+      "models": {
+        "popularity": {
+          "customers": 68984,
+          "map12": 0.00875,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.00913
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00853
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 1.0,
+          "seconds": 0.0
+        },
+        "repurchase": {
+          "customers": 68984,
+          "map12": 0.02628,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.04803
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00853
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 0.4508,
+          "seconds": 6.0
+        },
+        "bought_together": {
+          "customers": 68984,
+          "map12": 0.01195,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.01623
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00853
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 0.4476,
+          "seconds": 116.0
+        },
+        "als": {
+          "customers": 68984,
+          "map12": 0.01445,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.02309
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00726
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 0.7135,
+          "seconds": 692.4
+        },
+        "similar_text": {
+          "customers": 68984,
+          "map12": 0.00995,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.0118
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00853
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 0.448,
+          "seconds": 40.7
+        },
+        "blend": {
+          "customers": 68984,
+          "map12": 0.02728,
+          "by_group": {
+            "active": {
+              "customers": 31095,
+              "map12": 0.05156
+            },
+            "lapsed": {
+              "customers": 32317,
+              "map12": 0.00726
+            },
+            "new": {
+              "customers": 5572,
+              "map12": 0.00788
+            }
+          },
+          "coverage": 1.0,
+          "seconds": null
+        }
+      },
+      "blend_weights": {
+        "repurchase": 4.0,
+        "bought_together": 1.0,
+        "als": 0.25,
+        "similar_text": 0.25
+      }
+    }
+  }
+}

@@ -16,6 +16,10 @@ run and their seconds.
   repeat  will a customer buy again in the next 28 days: recency rule, logistic
          regression and GBT trained on 29 Jul and scored on 26 Aug: repeat.json,
          deciles.csv (calibration and lift by decile), importances.csv
+  recommend  12 articles per customer, scored with MAP@12 on the week after 9 Sep (tuning)
+         and the week after 16 Sep (final, scored once): popularity, repurchase, bought
+         together, ALS, similar text, and their blend: recommend.json, map12.csv (by
+         window, model and customer group)
 """
 
 import argparse
@@ -28,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from retailpulse import features, repeat, rules, segments, split  # noqa: E402
+from retailpulse import features, recommend, repeat, rules, segments, split  # noqa: E402
 from retailpulse.spark import session  # noqa: E402
 
 HIGHLIGHT_SUPPORT = 0.002   # highlights skip rules in fewer than 0.2 % of baskets (all are in rules.csv)
@@ -172,7 +176,56 @@ def repeat_step(spark, tx, articles, out: Path, args) -> dict:
     return summary
 
 
-STEPS = {"rules": rules_step, "segments": segments_step, "repeat": repeat_step}
+def recommend_step(spark, tx, articles, out: Path, args) -> dict:
+    windows = split.recommender_windows(split.last_day(tx))
+    models = ("popularity", "repurchase", "bought_together", "als", "similar_text")
+    summary = {"windows": {k: w.as_dict() for k, w in windows.items()}, "k": recommend.K,
+               "active_days": recommend.ACTIVE_DAYS, "results": {}}
+    rows, weights = [], None
+    for name in ("tune", "final"):
+        w = windows[name]
+        hist = split.history(tx, w).cache()
+        truth = recommend.truth_of(tx, w)
+        customers = sorted(truth)
+        groups = recommend.groups_of(hist, customers, w.start)
+        fallback = recommend.popular(hist, w.start)
+        lists, seconds = {}, {}
+        for model in models:
+            t0 = time.time()
+            lists[model] = {} if model == "popularity" else (
+                recommend.repurchase(hist, customers, w.start) if model == "repurchase" else
+                recommend.bought_together(hist, customers, w.start) if model == "bought_together" else
+                recommend.als(hist, customers, w.start) if model == "als" else
+                recommend.similar_text(hist, articles, customers, w.start))
+            seconds[model] = round(time.time() - t0, 1)
+            print(f"recommend {name}: {model} for {len(lists[model])} of {len(customers)} customers "
+                  f"in {seconds[model]} s", flush=True)
+        if name == "tune":
+            weights = recommend.tune_blend(lists, truth, fallback)
+        lists["blend"] = recommend.blend(lists, weights, customers, fallback)
+        result = {"customers": len(customers),
+                  "group_sizes": {g: sum(v == g for v in groups.values()) for g in recommend.GROUPS},
+                  "models": {}, "blend_weights": weights}
+        for model, l in lists.items():
+            score = recommend.evaluate(l, truth, groups, fallback)
+            result["models"][model] = {**score, "coverage": round(len(l) / len(customers), 4) if model != "popularity" else 1.0,
+                                       "seconds": seconds.get(model)}
+            rows.append({"window": name, "model": model, "group": "all", "customers": score["customers"],
+                         "map12": score["map12"]})
+            rows += [{"window": name, "model": model, "group": g, **v} for g, v in score["by_group"].items()]
+            print(f"recommend {name}: {model} MAP@12 {score['map12']}", flush=True)
+        summary["results"][name] = result
+        hist.unpersist()
+
+    import pandas as pd
+
+    out.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(out / "map12.csv", index=False)
+    (out / "recommend.json").write_text(json.dumps(summary, indent=2, default=str))
+    return summary
+
+
+STEPS = {"rules": rules_step, "segments": segments_step, "repeat": repeat_step, "recommend": recommend_step}
 
 
 def main() -> None:
