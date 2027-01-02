@@ -77,7 +77,7 @@ CSV ──► bronze (Delta) ──► silver (Delta) ──► gold (Delta)    
      - RFM became a dbt model.
      - Z-ordering is reported as giving no speed-up at this size.
    - **Open:** publishing the dashboard on Tableau Public (the user's step, with `docs/tableau_guide.md`).
-2. **Mining: in progress** (agreed 2026-12-26). One Kaggle CPU kernel, `retailpulse-mining`, rebuilds bronze and silver from the CSVs and then mines, so every result traces to one commit. The Mac only runs unit tests on hand-built data where the answer is known.
+2. **Mining: done** (agreed 2026-12-26, finished 2027-01-02; write-up in [`mining.md`](mining.md)). One Kaggle CPU kernel, `retailpulse-mining`, rebuilds bronze and silver from the CSVs and then mines, so every result traces to one commit. The Mac only runs unit tests on hand-built data where the answer is known.
    - **One time split for everything.** The data ends on Tuesday 22 September 2020. No model sees the period it is scored on:
 
      | Use | Learns from | Scored on |
@@ -88,14 +88,14 @@ CSV ──► bronze (Delta) ──► silver (Delta) ──► gold (Delta)    
      | Repeat-purchase classifier, test | history before 26 Aug | bought from 26 Aug to 22 Sep? |
      | Forecast | each origin sees only its past | the next 1 to 4 weeks, over the last 12 weeks |
 
-   - **Part 1, basket rules:** FP-Growth on the customer-day baskets at product-type level, with support, confidence, lift and 3-item sets. Two checks: its pair counts must equal Phase 1's MapReduce counts exactly, and rules mined on the first year are measured again on the second.
-   - **Part 2, segments and repeat purchase:** one point-in-time feature builder (features as of a date, from purchases before it, with a test that later purchases change nothing). K-means segments chosen by silhouette and compared with the dbt RFM segments. A will-they-buy-again-in-4-weeks classifier (logistic regression and gradient-boosted trees) against a recency-only rule, scored with ROC-AUC, PR-AUC, calibration and top-decile lift.
+   - **Part 1, basket rules: done.** FP-Growth on the customer-day baskets at product-type level, with support, confidence, lift and 3-item sets. Two checks: its pair counts must equal Phase 1's MapReduce counts exactly, and rules mined on the first year are measured again on the second.
+   - **Part 2, segments and repeat purchase: done.** One point-in-time feature builder (features as of a date, from purchases before it, with a test that later purchases change nothing). K-means segments chosen by silhouette and compared with the dbt RFM segments. A will-they-buy-again-in-4-weeks classifier (logistic regression and gradient-boosted trees) against a recency-only rule, scored with ROC-AUC, PR-AUC, calibration and top-decile lift.
    - **Part 3, recommender: done** (results in `outputs/mining/recommend/`). Popularity, the customer's recent items, items bought together with them, ALS on implicit feedback, and TF-IDF similar items, each alone and blended, scored with MAP@12 and split by new, lapsed and active customers.
      - **Change from the plan:** similar items come from exact cosine (a sparse matrix product), not LSH. The TF-IDF vectors hold about 20 terms in 65,536 dimensions, so random projections put almost every article within a few thousandths of the others, and Spark's bucketed random projection (which ORs its hash tables) cannot keep neighbours together without pairing most unrelated articles.
      - **Result:** on the final week the blend scores MAP@12 0.0273 (repurchase alone 0.0263, popularity 0.0088); almost all of the signal is in active buyers.
    - **Part 4, forecast and anomalies: done** (results in `outputs/mining/forecast/`). Spark condenses the lines into weekly department series; pandas and scikit-learn model them, because the result is small. Gradient boosting with lags against naive and seasonal naive, with WAPE and MASE per horizon. Robust z-scores (median and MAD) flag unusual weeks, checked against the calendar; unexplained ones are labelled so.
      - **Result:** 251 of 299 departments (99.5 % of units). Gradient boosting has the lowest WAPE at every horizon (19.7 % one week ahead, 30.6 % four weeks ahead, against 22.2 % and 44.3 % for naive). The only company-wide unusual week is Black Friday 2019.
      - **Limit:** the score compares a week with its neighbours, so it finds one-week spikes. The two-week summer sales (the largest weeks in both years) and the spring-2020 closures move sales over several weeks and are not flagged; a seasonal baseline or level-shift test would be needed for those.
-   - **Part 5, docs:** `docs/mining.md`, the README section with charts, and this plan.
+   - **Part 5, docs: done.** `docs/mining.md`, the README section with charts, and this plan.
    - **Left out on purpose:** a learning-to-rank model (the competition winners' approach; it would double Part 3) and product images (they need a GPU).
 3. **Streaming and orchestration.** Kafka replay, Structured Streaming, Redis serving, and the Airflow DAG.
